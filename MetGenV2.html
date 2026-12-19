@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DCWIS METAR & Data Message App (VECT)</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<!--    <link rel="stylesheet" href="style.css" />-->
+  <style>
+    :root {
+      --bg-page: #eef3f8;
+      --bg-card: #ffffff;
+      --bg-input: #f8fafc;
+      --bg-out: #f1f5f9;
+      --border: #cbd5e1;
+      --border-light: #94a3b8;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --accent: #0369a1;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 12px;
+      background: var(--bg-page);
+      color: var(--text-main);
+    }
+
+    .wrap { max-width: 720px; margin: auto; }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+
+    h2 { margin: 0 0 10px 0; color: var(--accent); font-size: 18px; }
+    .small { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .field { margin-bottom: 7px; }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: bold;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    input[type="file"],
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 9px;
+      font-size: 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-light);
+      background: var(--bg-input);
+      color: var(--text-main);
+    }
+
+    input[type="text"] {
+      text-transform: uppercase;
+    }
+
+    .wx-pair {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 6px;
+    }
+
+    .type-override {
+      margin-top: 6px;
+      font-size: 13px !important;
+      border-style: dashed !important;
+      border-color: var(--border-light) !important;
+    }
+
+    input:disabled, select:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    button {
+      width: 100%;
+      padding: 10px;
+      font-size: 14px;
+      font-weight: bold;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    .btn-primary { background: #1d4ed8; color: #fff; }
+    .btn-primary:disabled { background: #94a3b8; }
+    .btn-cyan { background: #0369a1; color: #fff; }
+    .btn-slate { background: #475569; color: #fff; }
+    .btn-red { background: #b91c1c; color: #fff; }
+    .btn-sm { padding: 7px 10px; font-size: 12px; }
+
+    .status {
+      margin-top: 8px;
+      font-size: 13px;
+      color: #047857;
+      font-weight: bold;
+      min-height: 18px;
+    }
+
+    .full-img {
+      width: 100%;
+      max-height: 230px;
+      object-fit: contain;
+      margin-top: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-light);
+      display: none;
+    }
+
+    .crop-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .crop-card img {
+      width: 100%;
+      height: 95px;
+      object-fit: contain;
+      background: #e2e8f0;
+      border-radius: 6px;
+      display: block;
+    }
+
+    .date-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 5px;
+      margin-top: 6px;
+    }
+
+    .date-btn {
+      padding: 8px 0;
+      margin-top: 0;
+      font-size: 13px;
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    .date-btn.selected { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+
+    .stepper-box { display: flex; gap: 6px; align-items: center; }
+
+    .step-btn {
+      width: 42px;
+      min-width: 42px;
+      padding: 9px 0;
+      margin-top: 0;
+      background: #e2e8f0;
+      color: var(--text-main);
+      border: 1px solid var(--border-light);
+      font-size: 16px;
+    }
+
+    .utc-badge {
+      background: #e0f2fe;
+      border: 1px solid #0284c7;
+      color: #0369a1;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-family: monospace;
+      font-size: 16px;
+      font-weight: bold;
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+
+    .switch-label { font-size: 13px; font-weight: bold; color: var(--text-main); }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .switch input { opacity: 0; width: 0; height: 0; }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #cbd5e1;
+      transition: .2s;
+      border-radius: 26px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #fff;
+      transition: .2s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider { background-color: #059669; }
+    input:checked + .slider:before { transform: translateX(22px); }
+    input:disabled + .slider { opacity: 0.45; cursor: not-allowed; }
+
+    .cloud-mode-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 7px;
+    }
+
+    .btn-mode {
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid var(--border-light);
+      margin-top: 0;
+    }
+
+    .btn-mode.active { background: #0369a1; color: #fff; border-color: #0369a1; }
+
+    .layer-row {
+      display: grid;
+      grid-template-columns: 72px 1fr 1fr 76px;
+      gap: 6px;
+      align-items: center;
+      background: var(--bg-input);
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+
+    .layer-label { font-size: 12px; font-weight: bold; color: #0369a1; }
+    .cb-wrap { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .cb-text { font-size: 11px; font-weight: bold; color: #b45309; }
+
+    .out-box {
+      width: 100%;
+      padding: 10px;
+      font-family: monospace;
+      font-size: 14px;
+      background: var(--bg-out);
+      border-radius: 8px;
+      resize: vertical;
+    }
+
+    .msg-out-box {
+      min-height: 118px;
+      font-size: 14px;
+      font-weight: bold;
+      color: #0c4a6e;
+      border: 1px solid #0284c7;
+    }
+
+    .last-msg-box {
+      min-height: 102px;
+      font-size: 13px;
+      font-weight: bold;
+      color: #4c1d95;
+      border: 1px solid #8b5cf6;
+    }
+
+    .out-block {
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .out-block:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+
+    .history-list { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+
+    .history-item {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .history-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .history-label {
+      font-size: 11px;
+      font-weight: bold;
+      color: #0369a1;
+    }
+
+    .history-msg-text {
+      font-family: monospace;
+      font-size: 12.5px;
+      font-weight: bold;
+      color: #0c4a6e;
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: 6px;
+      padding: 6px 8px;
+    }
+
+    .history-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .history-copy-btn {
+      width: auto;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      margin-top: 0;
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #7dd3fc;
+    }
+.history-metar-text {
+  font-family: monospace;
+  font-size: 12px;
+  font-weight: bold;
+  color: #0c4a6e;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+
+.history-raw-lbl {
+  color: #92400e !important;
+}
+
+.history-raw-text {
+  font-family: monospace;
+  font-size: 11px;
+  color: #78350f;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+
+.history-copy-raw-btn {
+  width: auto;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  margin-top: 0;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h2>1. DCWIS स्क्रीनशॉट व पार्शियल क्रॉप OCR</h2>
+      <div class="small">
+        विंड डायरेक्शन निकटतम दहाई में राउंड होता है और स्पीड 2.5 KT से कम होने पर <code>VRB</code> लगता है।
+      </div>
+
+      <input type="file" id="imgInput" accept="image/*" />
+      <img id="fullPreview" class="full-img" alt="DCWIS Full Screen" />
+
+      <button id="scanBtn" class="btn-primary" disabled>क्रॉप हिस्सों से वैल्यूज़ पढ़ें</button>
+      <div id="status" class="status"></div>
+
+      <div class="grid-3">
+        <div class="crop-card">
+          <div class="small"><strong>10 Min Avg</strong></div>
+          <img id="crop10MinImg" alt="10 Min Avg Crop" />
+        </div>
+        <div class="crop-card">
+          <div class="small"><strong>QNH</strong></div>
+          <img id="cropQnhImg" alt="QNH Crop" />
+        </div>
+        <div class="crop-card">
+          <div class="small"><strong>QFE</strong></div>
+          <img id="cropQfeImg" alt="QFE Crop" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. DCWIS वैल्यूज़ (OCR / मैनुअल एडिट)</h2>
+      <div class="small">
+        क्रम: Wind Dir → Wind Speed → Gusting → Temperature → RH → Dew Point → QNH → QFE।
+      </div>
+
+      <div class="grid-3" style="margin-top:0;">
+        <div class="field">
+          <label for="wDir">1. Wind Dir (deg)</label>
+          <input type="text" id="wDir" placeholder="wind dir" />
+        </div>
+        <div class="field">
+          <label for="wSpd">2. Wind Speed (KT)</label>
+          <input type="text" id="wSpd" placeholder="wind speed" />
+        </div>
+        <div class="field">
+          <label for="gust">3. Gusting</label>
+          <input type="text" id="gust" placeholder="gusting" />
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-top:0;">
+        <div class="field">
+          <label for="temp">4. Temperature (°C)</label>
+          <input type="text" id="temp" placeholder="temp" />
+        </div>
+        <div class="field">
+          <label for="rh">5. RH (%Rh)</label>
+          <input type="text" id="rh" placeholder="RH" />
+        </div>
+        <div class="field">
+          <label for="dew">6. Dew Point (°C)</label>
+          <input type="text" id="dew" placeholder="dew" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="qnh">7. QNH (hPa)</label>
+          <input type="text" id="qnh" placeholder="qnh" />
+        </div>
+        <div class="field">
+          <label for="qfe">8. QFE (hPa)</label>
+          <input type="text" id="qfe" placeholder="qfe" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. Date (01–31) व UTC Time</h2>
+      <div class="grid-2">
+        <div class="field">
+          <label for="icao">Station ICAO</label>
+          <input type="text" id="icao" value="VECT" maxlength="4" />
+        </div>
+        <div class="field">
+          <label>चयनित METAR Time Group</label>
+          <div id="utcPreviewBadge" class="utc-badge">050530Z</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>तारीख चुनें (01–31)</label>
+        <div id="dateGrid" class="date-grid"></div>
+      </div>
+
+      <div class="grid-2" style="margin-top:10px;">
+        <div class="field">
+          <label for="utcHour">UTC Hour (00–23)</label>
+          <div class="stepper-box">
+            <button type="button" class="step-btn" id="hourDown">-</button>
+            <select id="utcHour"></select>
+            <button type="button" class="step-btn" id="hourUp">+</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="utcMin">UTC Minute (00 / 30 या अन्य)</label>
+          <div class="stepper-box">
+            <button type="button" class="step-btn" id="minDown">-</button>
+            <select id="utcMin"></select>
+            <button type="button" class="step-btn" id="minUp">+</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>4. Visibility, Weather व Trend</h2>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="vis">Visibility</label>
+          <select id="vis" class="sticky-field">
+            <option value="5000" selected>5000</option>
+            <option value="4500">4500</option>
+            <option value="4000">4000</option>
+            <option value="3500">3500</option>
+            <option value="3000">3000</option>
+            <option value="2500">2500</option>
+            <option value="2000">2000</option>
+            <option value="1500">1500</option>
+            <option value="1000">1000</option>
+            <option value="0500">500</option>
+            <option value="0400">400</option>
+            <option value="0300">300</option>
+            <option value="0200">200</option>
+            <option value="0100">100</option>
+            <option value="0050">50</option>
+            <option value="0000">0</option>
+            <option value="9999">9999</option>
+            <option value="CAVOK">CAVOK</option>
+          </select>
+          <input type="text" id="visCustom" class="type-override sticky-field" placeholder="कस्टम Visibility (जैसे 1200, 9999)" />
+        </div>
+
+        <div class="field">
+          <label for="weather">Weather व Present Weather Code</label>
+          <div class="wx-pair">
+            <select id="weather" class="sticky-field">
+              <optgroup label="Common at Chitrakoot (VECT)">
+                <option value="HZ" selected>HZ (Haze)</option>
+                <option value="BR">BR (Mist)</option>
+                <option value="FG">FG (Fog)</option>
+                <option value="MIFG">MIFG (Shallow Fog)</option>
+
+                <option value="-RA">-RA (Light Rain)</option>
+                <option value="RA">RA (Moderate Rain)</option>
+                <option value="+RA">+RA (Heavy Rain)</option>
+                <option value="-DZ">-DZ (Light Drizzle)</option>
+                <option value="DZ">DZ (Moderate Drizzle)</option>
+                <option value="+DZ">+DZ (Heavy Drizzle)</option>
+                <option value="TS">TS (Thunderstorm)</option>
+                <option value="-TSRA">-TSRA (Light TS + Rain)</option>
+                <option value="TSRA">TSRA (Thunderstorm + Rain)</option>
+                <option value="+TSRA">+TSRA (Heavy TS + Rain)</option>
+                <option value="DU">DU (Widespread Dust)</option>
+                <option value="FU">FU (Smoke)</option>
+              </optgroup>
+              <optgroup label="Other Aviation Weathers">
+                <option value="-SHRA">-SHRA (Light Rain Showers)</option>
+                <option value="SHRA">SHRA (Moderate Rain Showers)</option>
+                <option value="+SHRA">+SHRA (Heavy Rain Showers)</option>
+                <option value="PRFG">PRFG (Partial Fog)</option>
+                <option value="VCFG">VCFG (Fog in Vicinity)</option>
+                <option value="BCFG">BCFG (Fog Patches)</option>
+                <option value="FZFG">FZFG (Freezing Fog)</option>
+                <option value="VCTS">VCTS (Thunderstorm in Vicinity)</option>
+                <option value="DZRA">DZRA (Drizzle and Rain)</option>
+                <option value="-DZRA">-DZRA (Light Drizzle & Rain)</option>
+                <option value="+DZRA">+DZRA (Heavy Drizzle & Rain)</option>
+                <option value="SQ">SQ (Squall)</option>
+                <option value="GR">GR (Hail)</option>
+                <option value="GS">GS (Small Hail)</option>
+                <option value="BLDU">BLDU (Blowing Dust)</option>
+                <option value="BLSA">BLSA (Blowing Sand)</option>
+                <option value="DS">DS (Duststorm)</option>
+                <option value="SS">SS (Sandstorm)</option>
+              </optgroup>
+            </select>
+
+            <select id="weatherCodeSelect" class="sticky-field" aria-label="Present Weather Code Dropdown"></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Trend Switch</label>
+        <div class="switch-row">
+          <span class="switch-label" id="nosigStatusText">NOSIG (ON)</span>
+          <label class="switch">
+            <input type="checkbox" id="nosigSwitch" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <input type="text" id="trendCustom" class="type-override sticky-field" style="display:none;" placeholder="Custom Trend (जैसे BECMG FM0600, TEMPO)" />
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>5. Cloud Layers</h2>
+
+      <div class="cloud-mode-row">
+        <button type="button" id="btnLayers" class="btn-mode active">4 Layers</button>
+        <button type="button" id="btnNsc" class="btn-mode">NSC</button>
+        <button type="button" id="btnVv" class="btn-mode">VV///</button>
+      </div>
+
+      <div id="layersContainer">
+        <div class="layer-row">
+          <div class="layer-label">Layer 1</div>
+          <select id="okta1" class="sticky-field">
+            <option value="">-- Okta --</option>
+            <option value="FEW">FEW</option>
+            <option value="SCT">SCT</option>
+            <option value="BKN">BKN</option>
+            <option value="OVC">OVC</option>
+          </select>
+          <input type="text" id="ht1" class="sticky-field" maxlength="3" placeholder="Ht (020)" />
+          <div class="cb-wrap">
+            <span class="cb-text">CB</span>
+            <label class="switch">
+              <input type="checkbox" id="cb1" class="cb-switch sticky-field" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="layer-row">
+          <div class="layer-label">Layer 2</div>
+          <select id="okta2" class="sticky-field">
+            <option value="">-- Okta --</option>
+            <option value="FEW">FEW</option>
+            <option value="SCT">SCT</option>
+            <option value="BKN">BKN</option>
+            <option value="OVC">OVC</option>
+          </select>
+          <input type="text" id="ht2" class="sticky-field" maxlength="3" placeholder="Ht (020)" />
+          <div class="cb-wrap">
+            <span class="cb-text">CB</span>
+            <label class="switch">
+              <input type="checkbox" id="cb2" class="cb-switch sticky-field" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="layer-row">
+          <div class="layer-label">Layer 3</div>
+          <select id="okta3" class="sticky-field">
+            <option value="">-- Okta --</option>
+            <option value="FEW">FEW</option>
+            <option value="SCT">SCT</option>
+            <option value="BKN">BKN</option>
+            <option value="OVC">OVC</option>
+          </select>
+          <input type="text" id="ht3" class="sticky-field" maxlength="3" placeholder="Ht (020)" />
+          <div class="cb-wrap">
+            <span class="cb-text">CB</span>
+            <label class="switch">
+              <input type="checkbox" id="cb3" class="cb-switch sticky-field" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="layer-row">
+          <div class="layer-label">Layer 4</div>
+          <select id="okta4" class="sticky-field">
+            <option value="">-- Okta --</option>
+            <option value="FEW">FEW</option>
+            <option value="SCT">SCT</option>
+            <option value="BKN">BKN</option>
+            <option value="OVC">OVC</option>
+          </select>
+          <input type="text" id="ht4" class="sticky-field" maxlength="3" placeholder="Ht (020)" />
+          <div class="cb-wrap">
+            <span class="cb-text">CB</span>
+            <label class="switch">
+              <input type="checkbox" id="cb4" class="cb-switch sticky-field" />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" id="resetStickyBtn" class="btn-slate">डिफ़ॉल्ट रीसेट करें</button>
+    </div>
+
+    <div class="card">
+      <h2>6. Data Message</h2>
+
+      <div class="grid-2" style="margin-bottom:10px;">
+        <div class="field">
+          <label for="zczcSeq">ZCZC Sequence No.</label>
+          <input type="text" id="zczcSeq" value="001" maxlength="6" />
+        </div>
+        <div class="field">
+          <label for="bulletinHdr">Bulletin Header</label>
+          <input type="text" id="bulletinHdr" value="SAIN90" />
+        </div>
+      </div>
+
+      <div class="out-block">
+        <label for="dataMsgOut">Data Message</label>
+        <textarea id="dataMsgOut" class="out-box msg-out-box" rows="5" readonly></textarea>
+        <button id="copyMsgBtn" class="btn-cyan" type="button">डेटा मैसेज कॉपी करें</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>7. Last Sent व Last 20 रिकॉर्ड्स</h2>
+
+      <div class="out-block">
+        <label for="lastMsgOut">Last Sent Data Message</label>
+        <textarea id="lastMsgOut" class="out-box last-msg-box" rows="4" readonly placeholder="कोई Data Message सेव नहीं है"></textarea>
+        <div class="grid-2">
+          <button id="copyLastMsgBtn" class="btn-slate btn-sm" type="button">Last Data Message कॉपी करें</button>
+          <button id="markSentBtn" class="btn-primary btn-sm" type="button">इसे Last Sent में सेव करें</button>
+        </div>
+      </div>
+
+      <div class="out-block">
+        <label>Last 20 रिकॉर्ड्स लॉग</label>
+        <div id="historyList" class="history-list">
+          <div class="small">कोई पिछला रिकॉर्ड सेव नहीं है।</div>
+        </div>
+        <button id="clearHistoryBtn" class="btn-red btn-sm" type="button">Last 20 हिस्ट्री साफ़ करें</button>
+      </div>
+    </div>
+  </div>
+
+<!--    <script src="app.js"></script>-->
+<script>
+  const REGIONS = {
+      tenMin: { x: 0.88, y: 0.31, w: 0.08, h: 0.35 },
+      qnh:    { x: 0.20, y: 0.47, w: 0.10, h: 0.09 },
+      qfe:    { x: 0.34, y: 0.47, w: 0.10, h: 0.09 }
+    };
+
+    const WEATHER_CASE_OPTIONS = {
+      "HZ": [
+        { code: "05", label: "05 — Haze" }
+      ],
+      "BR": [
+        { code: "10", label: "10 — Mist" },
+        { code: "11", label: "11 — Shallow mist/fog patches (<=2m land)" },
+        { code: "12", label: "12 — Shallow mist/fog more or less continuous" }
+      ],
+      "FG": [
+        { code: "45", label: "45 — Fog, sky invisible (no change in preceding hr)" },
+        { code: "44", label: "44 — Fog, sky visible (no change in preceding hr)" },
+        { code: "42", label: "42 — Fog, sky visible (thinner in preceding hr)" },
+        { code: "43", label: "43 — Fog, sky invisible (thinner in preceding hr)" },
+        { code: "46", label: "46 — Fog, sky visible (begun/thicker in preceding hr)" },
+        { code: "47", label: "47 — Fog, sky invisible (begun/thicker in preceding hr)" },
+        { code: "28", label: "28 — Fog or ice fog (at/near station in preceding hr)" }
+      ],
+      "MIFG": [
+        { code: "11", label: "11 — Shallow fog in patches (<=2m on land)" },
+        { code: "12", label: "12 — Shallow fog more or less continuous (<=2m)" },
+        { code: "40", label: "40 — Fog/ice fog at distance (not at stn in preceding hr)" }
+      ],
+      "PRFG": [
+        { code: "41", label: "41 — Fog or ice fog in patches" },
+        { code: "11", label: "11 — Shallow fog patches (<=2m on land)" }
+      ],
+      "VCFG": [
+        { code: "40", label: "40 — Fog or ice fog at a distance (above observer)" },
+        { code: "41", label: "41 — Fog or ice fog in patches" },
+        { code: "28", label: "28 — Fog or ice fog in preceding hr" }
+      ],
+      "BCFG": [
+        { code: "41", label: "41 — Fog or ice fog in patches" },
+        { code: "11", label: "11 — Shallow fog patches (<=2m on land)" }
+      ],
+      "FZFG": [
+        { code: "48", label: "48 — Fog, depositing rime, sky visible" },
+        { code: "49", label: "49 — Fog, depositing rime, sky invisible" },
+        { code: "28", label: "28 — Fog or ice fog in preceding hr" }
+      ],
+      "-RA": [
+        { code: "61", label: "61 — Rain, continuous, slight at obs" },
+        { code: "60", label: "60 — Rain, intermittent, slight at obs" },
+        { code: "21", label: "21 — Rain (not freezing) in preceding hr" }
+      ],
+      "RA": [
+        { code: "63", label: "63 — Rain, continuous, moderate at obs" },
+        { code: "62", label: "62 — Rain, intermittent, moderate at obs" },
+        { code: "21", label: "21 — Rain (not freezing) in preceding hr" }
+      ],
+      "+RA": [
+        { code: "65", label: "65 — Rain, continuous, heavy at obs" },
+        { code: "64", label: "64 — Rain, intermittent, heavy at obs" },
+        { code: "21", label: "21 — Rain (not freezing) in preceding hr" }
+      ],
+      "-DZ": [
+        { code: "51", label: "51 — Drizzle, not freezing, continuous, slight" },
+        { code: "50", label: "50 — Drizzle, not freezing, intermittent, slight" },
+        { code: "56", label: "56 — Drizzle, freezing, slight" },
+        { code: "20", label: "20 — Drizzle (not freezing) in preceding hr" }
+      ],
+      "DZ": [
+        { code: "53", label: "53 — Drizzle, not freezing, continuous, moderate" },
+        { code: "52", label: "52 — Drizzle, not freezing, intermittent, moderate" },
+        { code: "20", label: "20 — Drizzle (not freezing) in preceding hr" }
+      ],
+      "+DZ": [
+        { code: "55", label: "55 — Drizzle, not freezing, continuous, heavy" },
+        { code: "54", label: "54 — Drizzle, not freezing, intermittent, heavy" },
+        { code: "57", label: "57 — Drizzle, freezing, moderate or heavy" },
+        { code: "20", label: "20 — Drizzle (not freezing) in preceding hr" }
+      ],
+      "-SHRA": [
+        { code: "80", label: "80 — Rain shower(s), slight" },
+        { code: "25", label: "25 — Shower(s) of rain in preceding hr" }
+      ],
+      "SHRA": [
+        { code: "81", label: "81 — Rain shower(s), moderate or heavy" },
+        { code: "25", label: "25 — Shower(s) of rain in preceding hr" }
+      ],
+      "+SHRA": [
+        { code: "82", label: "82 — Rain shower(s), violent" },
+        { code: "81", label: "81 — Rain shower(s), moderate or heavy" }
+      ],
+      "TS": [
+        { code: "17", label: "17 — Thunderstorm, no precipitation at obs" },
+        { code: "29", label: "29 — Thunderstorm (with or without precip)" },
+        { code: "13", label: "13 — Lightning visible, no thunder heard" }
+      ],
+      "VCTS": [
+        { code: "17", label: "17 — Thunderstorm, no precipitation at obs" },
+        { code: "13", label: "13 — Lightning visible, no thunder heard" },
+        { code: "29", label: "29 — Thunderstorm (with or without precip)" }
+      ],
+      "TSRA": [
+        { code: "95", label: "95 — TS slight/mod without hail, with rain/snow at obs" },
+        { code: "97", label: "97 — TS heavy without hail, with rain/snow at obs" },
+        { code: "96", label: "96 — TS slight/mod with hail at obs" },
+        { code: "99", label: "99 — TS heavy with hail at obs" },
+        { code: "29", label: "29 — Thunderstorm (with or without precip)" }
+      ],
+      "-TSRA": [
+        { code: "95", label: "95 — TS slight/mod without hail, with rain/snow at obs" },
+        { code: "96", label: "96 — TS slight/mod with hail at obs" }
+      ],
+      "+TSRA": [
+        { code: "97", label: "97 — TS heavy without hail, with rain/snow at obs" },
+        { code: "99", label: "99 — TS heavy with hail at obs" }
+      ],
+      "DZRA": [
+        { code: "58", label: "58 — Drizzle and rain, slight" },
+        { code: "59", label: "59 — Drizzle and rain, moderate or heavy" }
+      ],
+      "-DZRA": [
+        { code: "58", label: "58 — Drizzle and rain, slight" }
+      ],
+      "+DZRA": [
+        { code: "59", label: "59 — Drizzle and rain, moderate or heavy" }
+      ],
+      "DU": [
+        { code: "06", label: "06 — Widespread dust in suspension (not raised by wind)" },
+        { code: "07", label: "07 — Dust or sand raised by wind at/near stn" },
+        { code: "08", label: "08 — Well-developed dust/sand whirl(s)" }
+      ],
+      "FU": [
+        { code: "04", label: "04 — Visibility reduced by smoke" }
+      ],
+      "BLDU": [
+        { code: "07", label: "07 — Dust or sand raised by wind at/near stn" },
+        { code: "08", label: "08 — Well-developed dust/sand whirl(s)" }
+      ],
+      "BLSA": [
+        { code: "07", label: "07 — Dust or sand raised by wind at/near stn" },
+        { code: "08", label: "08 — Well-developed dust/sand whirl(s)" }
+      ],
+      "DS": [
+        { code: "31", label: "31 — Slight/mod duststorm/sandstorm (no change)" },
+        { code: "30", label: "30 — Slight/mod duststorm/sandstorm (decreased)" },
+        { code: "32", label: "32 — Slight/mod duststorm/sandstorm (begun/increased)" },
+        { code: "34", label: "34 — Severe duststorm/sandstorm (no change)" },
+        { code: "33", label: "33 — Severe duststorm/sandstorm (decreased)" },
+        { code: "35", label: "35 — Severe duststorm/sandstorm (begun/increased)" },
+        { code: "09", label: "09 — Duststorm/sandstorm within sight or preceding hr" },
+        { code: "98", label: "98 — Thunderstorm combined with duststorm/sandstorm at obs" }
+      ],
+      "SS": [
+        { code: "31", label: "31 — Slight/mod duststorm/sandstorm (no change)" },
+        { code: "30", label: "30 — Slight/mod duststorm/sandstorm (decreased)" },
+        { code: "32", label: "32 — Slight/mod duststorm/sandstorm (begun/increased)" },
+        { code: "34", label: "34 — Severe duststorm/sandstorm (no change)" },
+        { code: "33", label: "33 — Severe duststorm/sandstorm (decreased)" },
+        { code: "35", label: "35 — Severe duststorm/sandstorm (begun/increased)" },
+        { code: "09", label: "09 — Duststorm/sandstorm within sight or preceding hr" },
+        { code: "98", label: "98 — Thunderstorm combined with duststorm/sandstorm at obs" }
+      ],
+      "SQ": [
+        { code: "18", label: "18 — Squalls (at/within sight in preceding hr)" }
+      ],
+      "GR": [
+        { code: "89", label: "89 — Shower(s) of hail, not with thunder, slight" },
+        { code: "90", label: "90 — Shower(s) of hail, not with thunder, mod/heavy" },
+        { code: "27", label: "27 — Shower(s) of hail or rain and hail in preceding hr" }
+      ],
+      "GS": [
+        { code: "87", label: "87 — Shower(s) of snow pellets/small hail, slight" },
+        { code: "88", label: "88 — Shower(s) of snow pellets/small hail, mod/heavy" },
+        { code: "27", label: "27 — Shower(s) of hail or rain and hail in preceding hr" }
+      ]
+    };
+
+    const STORAGE_KEYS = {
+      sticky:    "vect_dcwis_sticky_v18",
+      lastSent:  "vect_dcwis_last_sent_v18",
+      history20: "vect_dcwis_history20_v18"
+    };
+
+    let selectedDay = new Date().getUTCDate();
+    let cloudMode = "LAYERS";
+    let sourceImg = new Image();
+    let metarHistory = [];
+let prevWxContext = null;
+
+const BASE_OKTA_MAP = { FEW: "2", SCT: "4", BKN: "6", OVC: "8", VV: "9" };
+
+function getDefaultWeatherCode(weatherVal) {
+      const wx = (weatherVal || "").trim().toUpperCase();
+      const opts = WEATHER_CASE_OPTIONS[wx];
+      return opts && opts.length > 0 ? opts[0].code : "";
+    }
+
+function getWeatherSeverityRank(weatherList) {
+      const joined = (weatherList || []).join(" ");
+      if (!joined) return 0;
+      if (joined.includes("TS")) return 7;
+      if (joined.includes("SN") && !["SS", "DS", "BLSN"].some(k => joined.includes(k))) return 6;
+      if (joined.includes("RA")) return 5;
+      if (joined.includes("DZ")) return 4;
+      if (joined.includes("FG")) return 3;
+      if (["SS", "DS", "BLSN", "DRSN"].some(k => joined.includes(k))) return 2;
+      if (joined.includes("HZ") || joined.includes("BR")) return 1;
+      return 0;
+    }
+
+function generatePastWeatherFromSingle(weatherList, totalCloudStr) {
+      const joined = (weatherList || []).join(" ");
+      if (!joined) return "";
+      if (joined.includes("TS")) return "9";
+      if (joined.includes("SN") && !["SS", "DS", "BLSN"].some(k => joined.includes(k))) return "7";
+      if (joined.includes("RA")) return "6";
+      if (joined.includes("DZ")) return "5";
+      if (joined.includes("FG")) return "4";
+      if (["SS", "DS", "BLSN", "DRSN"].some(k => joined.includes(k))) return "3";
+      if ((joined.includes("HZ") || joined.includes("BR")) && /^\d+$/.test(totalCloudStr)) {
+        const cVal = parseInt(totalCloudStr, 10);
+        if (cVal < 4) return "0";
+        if (cVal === 4) return "1";
+        return "2";
+      }
+      return "";
+    }
+
+function computePastWeather(curWeather, curCloud, currentDayStr) {
+      const sameDayPrev = (prevWxContext && prevWxContext.day === currentDayStr) ? prevWxContext : null;
+      if (!sameDayPrev || !Array.isArray(sameDayPrev.weatherList) || sameDayPrev.weatherList.length === 0) {
+        return generatePastWeatherFromSingle(curWeather, curCloud);
+      }
+      const sourceList = getWeatherSeverityRank(curWeather) > getWeatherSeverityRank(sameDayPrev.weatherList)
+        ? curWeather
+        : sameDayPrev.weatherList;
+      const cloudCtx = getWeatherSeverityRank(curWeather) > getWeatherSeverityRank(sameDayPrev.weatherList)
+        ? curCloud
+        : (sameDayPrev.totalCloud || "");
+      return generatePastWeatherFromSingle(sourceList, cloudCtx);
+    }
+
+function formatCimsColumnRaw(colMap) {
+      const cols = [];
+      for (let colNum = 6; colNum <= 31; colNum++) {
+        const cleanVal = (colMap[colNum] !== undefined && colMap[colNum] !== null)
+          ? String(colMap[colNum]).trim()
+          : "";
+        cols.push(cleanVal !== "" ? `${colNum}:${cleanVal}` : `${colNum}: `);
+      }
+      return cols.join(", ");
+    }
+
+function roundGustRaw(gustStr) {
+      const g = gustStr.trim();
+      if (!g) return "";
+      const numMatch = g.match(/-?\d+(?:\.\d+)?/);
+      if (!numMatch) return g.toUpperCase();
+      return String(Math.round(parseFloat(numMatch[0]))).padStart(2, "0");
+    }
+
+function determineCloudTypeAndOkta(cover, heightStr, hasCb) {
+      const hVal = parseInt(heightStr, 10) || 0;
+      let oktaStr = "0";
+      if (hasCb && cover === "FEW") oktaStr = "1";
+      else if (hasCb && cover === "SCT") oktaStr = "3";
+      else if (hasCb && cover === "BKN") oktaStr = "5";
+      else oktaStr = BASE_OKTA_MAP[cover] || "0";
+
+      let cloudType = "3";
+      if (hVal <= 15) cloudType = "7";
+      else if (hVal <= 25) cloudType = "6";
+      else if (hVal <= 50) cloudType = hasCb ? "9" : "8";
+      else if (hVal < 100) cloudType = "4";
+
+      return { okta: oktaStr, type: cloudType };
+    }
+    let tesseractWorker = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    const dom = {
+      dateGrid: $("dateGrid"),
+      utcHour: $("utcHour"),
+      utcMin: $("utcMin"),
+      utcPreviewBadge: $("utcPreviewBadge"),
+      weather: $("weather"),
+      weatherCodeSelect: $("weatherCodeSelect"),
+      nosigSwitch: $("nosigSwitch"),
+      nosigStatusText: $("nosigStatusText"),
+      trendCustom: $("trendCustom"),
+      imgInput: $("imgInput"),
+      fullPreview: $("fullPreview"),
+      scanBtn: $("scanBtn"),
+      statusEl: $("status"),
+      crop10MinImg: $("crop10MinImg"),
+      cropQnhImg: $("cropQnhImg"),
+      cropQfeImg: $("cropQfeImg"),
+      btnLayers: $("btnLayers"),
+      btnNsc: $("btnNsc"),
+      btnVv: $("btnVv"),
+      dataMsgOut: $("dataMsgOut"),
+      lastMsgOut: $("lastMsgOut"),
+      historyListEl: $("historyList"),
+      copyMsgBtn: $("copyMsgBtn"),
+      copyLastMsgBtn: $("copyLastMsgBtn"),
+      markSentBtn: $("markSentBtn"),
+      clearHistoryBtn: $("clearHistoryBtn"),
+      resetStickyBtn: $("resetStickyBtn")
+    };
+
+    function populateWeatherCodeDropdown(weatherVal, preferredCode = "") {
+      const wx = (weatherVal || "").trim().toUpperCase();
+      const caseList = WEATHER_CASE_OPTIONS[wx] || [];
+
+      dom.weatherCodeSelect.innerHTML = "";
+      if (caseList.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "-- Code --";
+        dom.weatherCodeSelect.appendChild(opt);
+        return;
+      }
+
+      caseList.forEach(item => {
+        const opt = document.createElement("option");
+        opt.value = item.code;
+        opt.textContent = item.label;
+        dom.weatherCodeSelect.appendChild(opt);
+      });
+
+      const targetCode = preferredCode && caseList.some(c => c.code === preferredCode)
+        ? preferredCode
+        : caseList[0].code;
+      dom.weatherCodeSelect.value = targetCode;
+    }
+
+    function fmtRoundedTemp(valStr) {
+      const f = parseFloat(valStr);
+      if (isNaN(f)) return "";
+      const n = Math.round(f);
+      return n < 0 ? `M${String(Math.abs(n)).padStart(2, "0")}` : String(n).padStart(2, "0");
+    }
+
+    function roundDirNearestTen(dirFloat) {
+      let rounded = Math.round(dirFloat / 10) * 10;
+      rounded = ((rounded % 360) + 360) % 360;
+      if (rounded === 0) rounded = 360;
+      return String(rounded).padStart(3, "0");
+    }
+
+    function formatGustToken(gustRaw) {
+      const g = gustRaw.trim().toUpperCase();
+      if (!g) return "";
+      const numMatch = g.match(/-?\d+(?:\.\d+)?/);
+      if (numMatch) return `G${String(Math.round(parseFloat(numMatch[0]))).padStart(2, "0")}KT`;
+      return g.startsWith("G") ? (g.endsWith("KT") ? g : `${g}KT`) : g;
+    }
+
+    function computeWindFields(dirInput, spdInput, gustInput) {
+  const rawDirText = String(dirInput || "").trim().toUpperCase();
+  const dirFloat = parseFloat(rawDirText);
+  const spdFloat = parseFloat(spdInput);
+  const gustToken = formatGustToken(gustInput);
+  const rawGust = roundGustRaw(gustInput);
+
+  if (isNaN(spdFloat)) {
+    const fallbackDir = rawDirText === "VRB" ? "VRB" : (!isNaN(dirFloat) ? roundDirNearestTen(dirFloat) : "");
+    return {
+      metarWind: "00000KT",
+      rawWindDir: rawDirText === "VRB" ? "099" : fallbackDir,
+      rawWindSpeed: "",
+      rawGust
+    };
+  }
+
+  const spdRoundedInt = Math.round(spdFloat);
+  const spdTwoDigit = String(spdRoundedInt).padStart(2, "0");
+
+  if (spdFloat <= 0 || spdRoundedInt === 0) {
+    return {
+      metarWind: `00000${gustToken}KT`.replace("KTKT", "KT"),
+      rawWindDir: "000",
+      rawWindSpeed: "00",
+      rawGust
+    };
+  }
+
+  if (spdFloat < 2.5 || rawDirText === "VRB" || isNaN(dirFloat)) {
+    return {
+      metarWind: `VRB${spdTwoDigit}${gustToken}KT`.replace("KTKT", "KT"),
+      rawWindDir: "099",
+      rawWindSpeed: spdTwoDigit,
+      rawGust
+    };
+  }
+
+  const roundedDir = roundDirNearestTen(dirFloat);
+  return {
+    metarWind: `${roundedDir}${spdTwoDigit}${gustToken}KT`.replace("KTKT", "KT"),
+    rawWindDir: roundedDir,
+    rawWindSpeed: spdTwoDigit,
+    rawGust
+  };
+}
+
+    function extractCloudEntries() {
+  if (cloudMode === "NSC") return [{ okta: "0", type: "0", height: "999", metarGroup: "NSC" }];
+  if (cloudMode === "VV") return [{ okta: "9", type: "/", height: "999", metarGroup: "VV///" }];
+
+  const entries = [];
+  for (let i = 1; i <= 4; i++) {
+    const oktaSel = $(`okta${i}`).value.trim().toUpperCase();
+    const htRaw = $(`ht${i}`).value.trim();
+    const isCb = $(`cb${i}`).checked;
+    if (oktaSel) {
+      const htPadded = htRaw ? htRaw.padStart(3, "0") : "///";
+      const { okta, type } = determineCloudTypeAndOkta(oktaSel, htRaw || "0", isCb);
+      entries.push({
+        okta,
+        type,
+        height: htRaw ? htRaw.padStart(3, "0") : "999",
+        metarGroup: `${oktaSel}${htPadded}${isCb ? "CB" : ""}`
+      });
+    }
+  }
+  return entries.slice(0, 4);
+}
+
+    function getSelectedUtcGroup() {
+      const dd = String(selectedDay).padStart(2, "0");
+      const hh = dom.utcHour.value || "00";
+      const mm = dom.utcMin.value || "00";
+      return `${dd}${hh}${mm}Z`;
+    }
+
+    function computeOutputs() {
+  const icao = ($("icao").value || "VECT").trim().toUpperCase();
+  const utc = getSelectedUtcGroup();
+  const currentDayStr = utc.slice(0, 2);
+
+  const windFields = computeWindFields($("wDir").value.trim(), $("wSpd").value.trim(), $("gust").value.trim());
+  const visCustom = $("visCustom").value.trim().toUpperCase();
+  const vis = visCustom !== "" ? visCustom : $("vis").value;
+  const rawVis = (vis === "CAVOK") ? "9999" : vis;
+
+  const weather = dom.weather.value.trim().toUpperCase();
+  const weatherList = weather ? [weather] : [];
+  const weatherCode = dom.weatherCodeSelect.value || getDefaultWeatherCode(weather);
+
+  const cloudEntries = extractCloudEntries();
+  const cloudsStr = cloudEntries.map(e => e.metarGroup).join(" ");
+
+  const numericOktas = cloudEntries.map(c => c.okta).filter(o => /^\d+$/.test(o)).map(o => parseInt(o, 10));
+  const totalCloudAmount = numericOktas.length > 0 ? String(Math.max(...numericOktas)) : "";
+  const pastWeather = computePastWeather(weatherList, totalCloudAmount, currentDayStr);
+
+  const tempExact = $("temp").value.trim();
+  const dewExact = $("dew").value.trim();
+  const qfeExact = $("qfe").value.trim();
+  const qnhExact = $("qnh").value.trim();
+
+  const tdStr = (tempExact !== "" && dewExact !== "")
+    ? `${fmtRoundedTemp(tempExact)}/${fmtRoundedTemp(dewExact)}`
+    : "";
+
+  const qnhFloat = parseFloat(qnhExact);
+  const qnhStr = !isNaN(qnhFloat) ? `Q${String(Math.floor(qnhFloat)).padStart(4, "0")}` : "";
+  const trend = dom.nosigSwitch.checked ? "NOSIG" : dom.trendCustom.value.trim().toUpperCase();
+
+  const bodyParts = vis === "CAVOK"
+    ? [icao, utc, windFields.metarWind, "CAVOK", weather, tdStr, qnhStr, trend]
+    : [icao, utc, windFields.metarWind, vis, weather, cloudsStr, tdStr, qnhStr, trend];
+
+  const metarFullLine = `METAR ${bodyParts.filter(Boolean).join(" ")}=`;
+
+  const cimsColMap = {
+    6: windFields.rawWindDir,
+    7: windFields.rawWindSpeed,
+    8: windFields.rawGust,
+    9: rawVis,
+    10: "",
+    11: weatherCode,
+    12: cloudEntries[0]?.okta || "",
+    13: cloudEntries[0]?.type || "",
+    14: cloudEntries[0]?.height || "",
+    15: cloudEntries[1]?.okta || "",
+    16: cloudEntries[1]?.type || "",
+    17: cloudEntries[1]?.height || "",
+    18: cloudEntries[2]?.okta || "",
+    19: cloudEntries[2]?.type || "",
+    20: cloudEntries[2]?.height || "",
+    21: cloudEntries[3]?.okta || "",
+    22: cloudEntries[3]?.type || "",
+    23: cloudEntries[3]?.height || "",
+    24: tempExact,
+    25: "",
+    26: dewExact,
+    27: qfeExact,
+    28: qnhExact,
+    29: totalCloudAmount,
+    30: weatherCode,
+    31: pastWeather
+  };
+
+  const rawDataLine = `DT:${utc}, ${formatCimsColumnRaw(cimsColMap)}`;
+
+  const zczc = ($("zczcSeq").value || "033").trim().toUpperCase();
+  const hdr = ($("bulletinHdr").value || "SAIN90").trim().toUpperCase();
+  const utcNoZ = utc.replace(/Z$/i, "");
+  const dataMsgLine = [`ZCZC ${zczc}`, `${hdr} ${icao} ${utcNoZ}`, metarFullLine, "NNNN"].join("\n");
+
+  return { utc, currentDayStr, weatherList, totalCloudAmount, metarFullLine, rawDataLine, dataMsgLine };
+}
+
+    function updateAll() {
+      const res = computeOutputs();
+      dom.utcPreviewBadge.textContent = res.utc;
+      dom.dataMsgOut.value = res.dataMsgLine;
+    }
+
+    function saveStickyState() {
+      const state = {
+        vis: $("vis").value,
+        visCustom: $("visCustom").value,
+        weather: dom.weather.value,
+        weatherCode: dom.weatherCodeSelect.value,
+        nosigChecked: dom.nosigSwitch.checked,
+        trendCustom: dom.trendCustom.value,
+        cloudMode,
+        layers: [1, 2, 3, 4].map(i => ({
+          okta: $(`okta${i}`).value,
+          ht: $(`ht${i}`).value,
+          cb: $(`cb${i}`).checked
+        }))
+      };
+      try { localStorage.setItem(STORAGE_KEYS.sticky, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function renderHistoryList() {
+  if (!Array.isArray(metarHistory) || metarHistory.length === 0) {
+    dom.historyListEl.innerHTML = '<div class="small">कोई पिछला रिकॉर्ड सेव नहीं है।</div>';
+    return;
+  }
+
+  dom.historyListEl.innerHTML = "";
+  metarHistory.slice(0, 20).forEach((item, idx) => {
+    const row = document.createElement("div");
+    row.className = "history-item";
+
+    const top = document.createElement("div");
+    top.className = "history-top";
+    top.innerHTML = `<span>#${idx + 1}</span><span>${item.savedAt || ""}</span>`;
+
+    const metarLbl = document.createElement("div");
+    metarLbl.className = "history-label";
+    metarLbl.textContent = "METAR";
+
+    const metarBox = document.createElement("div");
+    metarBox.className = "history-metar-text";
+    metarBox.textContent = item.metar || "";
+
+    const rawLbl = document.createElement("div");
+    rawLbl.className = "history-label history-raw-lbl";
+    rawLbl.textContent = "Raw Data";
+
+    const rawBox = document.createElement("div");
+    rawBox.className = "history-raw-text";
+    rawBox.textContent = item.rawData || "";
+
+    const actions = document.createElement("div");
+    actions.className = "history-actions";
+
+    const btnMetar = document.createElement("button");
+    btnMetar.type = "button";
+    btnMetar.className = "history-copy-btn";
+    btnMetar.textContent = "METAR कॉपी करें";
+    btnMetar.addEventListener("click", () =>
+      copyTextReliable(item.metar || "", `#${idx + 1} METAR कॉपी हो गया है!`)
+    );
+
+    const btnRaw = document.createElement("button");
+    btnRaw.type = "button";
+    btnRaw.className = "history-copy-raw-btn";
+    btnRaw.textContent = "Raw Data कॉपी करें";
+    btnRaw.addEventListener("click", () =>
+      copyTextReliable(item.rawData || "", `#${idx + 1} Raw Data कॉपी हो गया है!`)
+    );
+
+    actions.appendChild(btnMetar);
+    actions.appendChild(btnRaw);
+
+    row.appendChild(top);
+    row.appendChild(metarLbl);
+    row.appendChild(metarBox);
+    row.appendChild(rawLbl);
+    row.appendChild(rawBox);
+    row.appendChild(actions);
+    dom.historyListEl.appendChild(row);
+  });
+}
+
+    function loadPersistentData() {
+      try {
+        const lastSaved = JSON.parse(localStorage.getItem(STORAGE_KEYS.lastSent) || "null");
+        if (lastSaved) {
+          dom.lastMsgOut.value = lastSaved.dataMsg || "";
+        }
+      } catch (e) {}
+
+      try {
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEYS.history20) || "[]");
+        if (Array.isArray(parsed)) metarHistory = parsed.slice(0, 20);
+      } catch (e) {}
+      renderHistoryList();
+
+      try {
+        const s = JSON.parse(localStorage.getItem(STORAGE_KEYS.sticky) || "null");
+        if (!s) {
+          populateWeatherCodeDropdown(dom.weather.value);
+          return;
+        }
+        if (s.vis) $("vis").value = s.vis;
+        if (typeof s.visCustom === "string") $("visCustom").value = s.visCustom.toUpperCase();
+        if (s.weather) dom.weather.value = s.weather;
+        populateWeatherCodeDropdown(dom.weather.value, s.weatherCode || "");
+
+        dom.nosigSwitch.checked = s.nosigChecked !== undefined ? Boolean(s.nosigChecked) : true;
+        if (typeof s.trendCustom === "string") dom.trendCustom.value = s.trendCustom.toUpperCase();
+        applyTrendSwitchUI(true);
+
+        const mode = s.cloudMode || "LAYERS";
+        applyCloudModeUI(mode, true);
+
+        if (Array.isArray(s.layers) && mode === "LAYERS") {
+          let activeCbSeen = false;
+          s.layers.forEach((lyr, idx) => {
+            const i = idx + 1;
+            if (lyr.okta) $(`okta${i}`).value = lyr.okta;
+            if (typeof lyr.ht === "string") $(`ht${i}`).value = lyr.ht.toUpperCase();
+            const cbOn = Boolean(lyr.cb) && !activeCbSeen;
+            if (cbOn) activeCbSeen = true;
+            $(`cb${i}`).checked = cbOn;
+          });
+        }
+      } catch (e) {
+        populateWeatherCodeDropdown(dom.weather.value);
+      }
+    }
+
+    function saveCurrentSnapshot() {
+  const res = computeOutputs();
+  const cleanedMsg = (res.dataMsgLine || "").trim();
+  const cleanedMetar = (res.metarFullLine || "").trim();
+  const cleanedRaw = (res.rawDataLine || "").trim();
+  if (!cleanedMsg) return;
+
+  dom.lastMsgOut.value = cleanedMsg;
+  try {
+    localStorage.setItem(STORAGE_KEYS.lastSent, JSON.stringify({
+      dataMsg: cleanedMsg,
+      metar: cleanedMetar,
+      rawData: cleanedRaw
+    }));
+  } catch (e) {}
+
+  prevWxContext = {
+    day: res.currentDayStr,
+    weatherList: res.weatherList || [],
+    totalCloud: res.totalCloudAmount || ""
+  };
+  try { localStorage.setItem(STORAGE_KEYS.prevWxCtx, JSON.stringify(prevWxContext)); } catch (e) {}
+
+  const nowTime = new Date().toLocaleTimeString("en-GB", { hour12: false });
+  metarHistory = metarHistory.filter(item => !(item.metar === cleanedMetar && item.rawData === cleanedRaw));
+  metarHistory.unshift({
+    metar: cleanedMetar,
+    rawData: cleanedRaw,
+    savedAt: nowTime
+  });
+  metarHistory = metarHistory.slice(0, 20);
+
+  try { localStorage.setItem(STORAGE_KEYS.history20, JSON.stringify(metarHistory)); } catch (e) {}
+  renderHistoryList();
+}
+
+    function cropRegionDataUrl(img, box) {
+      const w = img.naturalWidth || img.width;
+      const h = img.naturalHeight || img.height;
+      const c = document.createElement("canvas");
+      const sx = Math.max(0, Math.round(w * box.x));
+      const sy = Math.max(0, Math.round(h * box.y));
+      const sw = Math.max(1, Math.min(w - sx, Math.round(w * box.w)));
+      const sh = Math.max(1, Math.min(h - sy, Math.round(h * box.h)));
+      c.width = sw * 2;
+      c.height = sh * 2;
+      const ctx = c.getContext("2d");
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+      return c.toDataURL("image/png");
+    }
+
+    function applyOcrResults(text10Min, textQnh, textQfe) {
+      const nums10 = (text10Min || "").match(/-?\d+(?:\.\d+)?/g) || [];
+      if (nums10.length >= 1) $("wDir").value = nums10[0];
+      if (nums10.length >= 2) $("wSpd").value = nums10[1];
+      if (nums10.length >= 3) $("temp").value = nums10[2];
+      if (nums10.length >= 4) $("rh").value   = nums10[3];
+      if (nums10.length >= 5) $("dew").value  = nums10[4];
+
+      const qnhMatch = (textQnh || "").match(/\d{3,4}(?:\.\d+)?/);
+      if (qnhMatch) $("qnh").value = qnhMatch[0];
+
+      const qfeMatch = (textQfe || "").match(/\d{3,4}(?:\.\d+)?/);
+      if (qfeMatch) $("qfe").value = qfeMatch[0];
+
+      updateAll();
+    }
+
+    async function getOrCreateWorker() {
+      if (tesseractWorker) return tesseractWorker;
+      tesseractWorker = await Tesseract.createWorker("eng");
+      await tesseractWorker.setParameters({
+        tessedit_char_whitelist: "0123456789.- "
+      });
+      return tesseractWorker;
+    }
+
+    function fallbackExecCommandCopy(text) {
+      const tempTa = document.createElement("textarea");
+      tempTa.value = text;
+      tempTa.setAttribute("readonly", "");
+      tempTa.style.cssText = "position:fixed;top:0;left:0;opacity:0;";
+      document.body.appendChild(tempTa);
+      tempTa.focus();
+      tempTa.select();
+      tempTa.setSelectionRange(0, tempTa.value.length);
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      document.body.removeChild(tempTa);
+      return ok;
+    }
+
+    async function copyTextReliable(text, successMsg, targetTextarea = null) {
+      if (!text) return false;
+      let copied = false;
+      if (navigator.clipboard && window.isSecureContext) {
+        try { await navigator.clipboard.writeText(text); copied = true; } catch (e) { copied = false; }
+      }
+      if (!copied) copied = fallbackExecCommandCopy(text);
+      if (!copied && targetTextarea) {
+        try {
+          targetTextarea.focus();
+          targetTextarea.select();
+          targetTextarea.setSelectionRange(0, targetTextarea.value.length);
+          copied = document.execCommand("copy");
+        } catch (e) { copied = false; }
+      }
+      dom.statusEl.textContent = copied
+        ? successMsg
+        : "क्लिपबोर्ड अनुमति नहीं मिली — कृपया बॉक्स पर लॉन्ग-प्रेस करके Copy दबाएं।";
+      return copied;
+    }
+
+    function initDateAndTimeControls() {
+      for (let d = 1; d <= 31; d++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "date-btn" + (d === selectedDay ? " selected" : "");
+        btn.textContent = String(d).padStart(2, "0");
+        btn.dataset.day = d;
+        btn.addEventListener("click", () => {
+          selectedDay = d;
+          document.querySelectorAll(".date-btn").forEach(b => b.classList.remove("selected"));
+          btn.classList.add("selected");
+          updateAll();
+        });
+        dom.dateGrid.appendChild(btn);
+      }
+
+      for (let h = 0; h < 24; h++) {
+        const opt = document.createElement("option");
+        opt.value = String(h).padStart(2, "0");
+        opt.textContent = `${String(h).padStart(2, "0")} UTC`;
+        dom.utcHour.appendChild(opt);
+      }
+
+      ["00", "30"].forEach(m => {
+        const opt = document.createElement("option");
+        opt.value = m;
+        opt.textContent = `:${m} (Half/Full Hr)`;
+        dom.utcMin.appendChild(opt);
+      });
+      for (let m = 0; m < 60; m++) {
+        const mStr = String(m).padStart(2, "0");
+        if (mStr !== "00" && mStr !== "30") {
+          const opt = document.createElement("option");
+          opt.value = mStr;
+          opt.textContent = `:${mStr}`;
+          dom.utcMin.appendChild(opt);
+        }
+      }
+
+      const now = new Date();
+      dom.utcHour.value = String(now.getUTCHours()).padStart(2, "0");
+      dom.utcMin.value = now.getUTCMinutes() >= 30 ? "30" : "00";
+    }
+
+    function applyCloudModeUI(mode, skipSave = false) {
+      cloudMode = mode;
+      dom.btnLayers.classList.toggle("active", mode === "LAYERS");
+      dom.btnNsc.classList.toggle("active", mode === "NSC");
+      dom.btnVv.classList.toggle("active", mode === "VV");
+
+      const disableLayers = mode === "NSC" || mode === "VV";
+      for (let i = 1; i <= 4; i++) {
+        const oktaEl = $(`okta${i}`);
+        const htEl = $(`ht${i}`);
+        const cbEl = $(`cb${i}`);
+        if (disableLayers) {
+          oktaEl.value = "";
+          htEl.value = "";
+          cbEl.checked = false;
+        }
+        oktaEl.disabled = disableLayers;
+        htEl.disabled = disableLayers;
+        cbEl.disabled = disableLayers;
+      }
+      if (!skipSave) saveStickyState();
+      updateAll();
+    }
+
+    function applyTrendSwitchUI(skipSave = false) {
+      if (dom.nosigSwitch.checked) {
+        dom.nosigStatusText.textContent = "NOSIG (ON)";
+        dom.trendCustom.style.display = "none";
+        dom.trendCustom.value = "";
+      } else {
+        dom.nosigStatusText.textContent = "NOSIG (OFF — Custom Trend)";
+        dom.trendCustom.style.display = "block";
+      }
+      if (!skipSave) saveStickyState();
+      updateAll();
+    }
+
+    function bindEvents() {
+      dom.weather.addEventListener("change", () => {
+        populateWeatherCodeDropdown(dom.weather.value);
+        saveStickyState();
+        updateAll();
+      });
+
+      dom.weatherCodeSelect.addEventListener("change", () => {
+        saveStickyState();
+        updateAll();
+      });
+
+      $("hourUp").addEventListener("click", () => {
+        dom.utcHour.value = String((parseInt(dom.utcHour.value, 10) + 1) % 24).padStart(2, "0");
+        updateAll();
+      });
+      $("hourDown").addEventListener("click", () => {
+        dom.utcHour.value = String((parseInt(dom.utcHour.value, 10) + 23) % 24).padStart(2, "0");
+        updateAll();
+      });
+      $("minUp").addEventListener("click", () => {
+        dom.utcMin.value = dom.utcMin.value === "00" ? "30" : "00";
+        updateAll();
+      });
+      $("minDown").addEventListener("click", () => {
+        dom.utcMin.value = dom.utcMin.value === "30" ? "00" : "30";
+        updateAll();
+      });
+
+      dom.nosigSwitch.addEventListener("change", () => applyTrendSwitchUI(false));
+
+      document.querySelectorAll(".cb-switch").forEach(sw => {
+        sw.addEventListener("change", () => {
+          if (sw.checked) {
+            document.querySelectorAll(".cb-switch").forEach(other => {
+              if (other !== sw) other.checked = false;
+            });
+          }
+          saveStickyState();
+          updateAll();
+        });
+      });
+
+      dom.btnLayers.addEventListener("click", () => applyCloudModeUI("LAYERS", false));
+      dom.btnNsc.addEventListener("click", () => applyCloudModeUI("NSC", false));
+      dom.btnVv.addEventListener("click", () => applyCloudModeUI("VV", false));
+
+      dom.resetStickyBtn.addEventListener("click", () => {
+        localStorage.removeItem(STORAGE_KEYS.sticky);
+        $("vis").value = "5000";
+        $("visCustom").value = "";
+        dom.weather.value = "HZ";
+        populateWeatherCodeDropdown("HZ", "05");
+        dom.nosigSwitch.checked = true;
+        dom.trendCustom.value = "";
+        for (let i = 1; i <= 4; i++) {
+          $(`okta${i}`).value = "";
+          $(`ht${i}`).value = "";
+          $(`cb${i}`).checked = false;
+        }
+        applyTrendSwitchUI(true);
+        applyCloudModeUI("LAYERS", true);
+        dom.statusEl.textContent = "डिफ़ॉल्ट रीसेट हो गया।";
+      });
+
+      dom.imgInput.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          sourceImg = new Image();
+          sourceImg.onload = () => {
+            dom.fullPreview.src = ev.target.result;
+            dom.fullPreview.style.display = "block";
+            dom.crop10MinImg.src = cropRegionDataUrl(sourceImg, REGIONS.tenMin);
+            dom.cropQnhImg.src = cropRegionDataUrl(sourceImg, REGIONS.qnh);
+            dom.cropQfeImg.src = cropRegionDataUrl(sourceImg, REGIONS.qfe);
+            dom.scanBtn.disabled = false;
+            dom.statusEl.textContent = "इमेज और क्रॉप प्रीव्यू तैयार हैं।";
+          };
+          sourceImg.onerror = () => {
+            dom.statusEl.textContent = "इमेज लोड नहीं हो सकी।";
+          };
+          sourceImg.src = ev.target.result;
+        };
+        reader.onerror = () => {
+          dom.statusEl.textContent = "फ़ाइल पढ़ने में त्रुटि आई।";
+        };
+        reader.readAsDataURL(file);
+      });
+
+      dom.scanBtn.addEventListener("click", async () => {
+        if (!sourceImg.complete || !(sourceImg.naturalWidth || sourceImg.width)) {
+          dom.statusEl.textContent = "कृपया पहले वैध इमेज चुनें।";
+          return;
+        }
+        dom.scanBtn.disabled = true;
+        dom.statusEl.textContent = "OCR इंजन शुरू हो रहा है...";
+        try {
+          const worker = await getOrCreateWorker();
+          dom.statusEl.textContent = "10-Min Avg, QNH और QFE पर OCR चल रहा है...";
+          const r10 = await worker.recognize(dom.crop10MinImg.src);
+          const rQnh = await worker.recognize(dom.cropQnhImg.src);
+          const rQfe = await worker.recognize(dom.cropQfeImg.src);
+          applyOcrResults(
+            (r10 && r10.data && r10.data.text) || "",
+            (rQnh && rQnh.data && rQnh.data.text) || "",
+            (rQfe && rQfe.data && rQfe.data.text) || ""
+          );
+          dom.statusEl.textContent = "OCR पूरा हुआ और DCWIS वैल्यूज़ अपडेट हो गई हैं।";
+        } catch (err) {
+          tesseractWorker = null;
+          dom.statusEl.textContent = "OCR त्रुटि: " + (err && err.message ? err.message : String(err));
+        } finally {
+          dom.scanBtn.disabled = false;
+        }
+      });
+
+      document.querySelectorAll("input, select").forEach(el => {
+        if (!["imgInput", "nosigSwitch", "weather", "weatherCodeSelect"].includes(el.id) && !el.classList.contains("cb-switch")) {
+          const handler = () => {
+            if (el.tagName === "INPUT" && el.type === "text") {
+              const start = el.selectionStart;
+              const end = el.selectionEnd;
+              const upper = el.value.toUpperCase();
+              if (el.value !== upper) {
+                el.value = upper;
+                if (typeof start === "number" && typeof end === "number") {
+                  el.setSelectionRange(start, end);
+                }
+              }
+            }
+            if (el.classList.contains("sticky-field")) saveStickyState();
+            updateAll();
+          };
+          el.addEventListener("input", handler);
+          el.addEventListener("change", handler);
+        }
+      });
+
+      dom.markSentBtn.addEventListener("click", () => {
+        if (!dom.dataMsgOut.value) return;
+        saveCurrentSnapshot();
+        dom.statusEl.textContent = "Data Message को Last Sent और Last 20 में सेव कर दिया गया है।";
+      });
+
+      dom.copyLastMsgBtn.addEventListener("click", async () => {
+        if (!dom.lastMsgOut.value) return;
+        await copyTextReliable(dom.lastMsgOut.value, "Last Sent Data Message कॉपी हो गया है।", dom.lastMsgOut);
+      });
+
+      dom.clearHistoryBtn.addEventListener("click", () => {
+        metarHistory = [];
+        localStorage.removeItem(STORAGE_KEYS.history20);
+        renderHistoryList();
+        dom.statusEl.textContent = "Last 20 हिस्ट्री साफ़ कर दी गई है।";
+      });
+
+      dom.copyMsgBtn.addEventListener("click", async () => {
+        if (!dom.dataMsgOut.value) return;
+        await copyTextReliable(dom.dataMsgOut.value, "Data Message कॉपी और सेव हो गया है।", dom.dataMsgOut);
+        saveCurrentSnapshot();
+      });
+    }
+
+    initDateAndTimeControls();
+    loadPersistentData();
+    bindEvents();
+    updateAll();
+
+</script>
+</body>
+</html>
