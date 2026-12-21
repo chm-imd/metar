@@ -5,9 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DCWIS METAR & Data Message App (VECT)</title>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-<!--    <link rel="stylesheet" href="style.css" />-->
-  <style>
-    :root {
+    <style>
+:root {
       --bg-page: #eef3f8;
       --bg-card: #ffffff;
       --bg-input: #f8fafc;
@@ -392,8 +391,6 @@
   color: #92400e;
   border: 1px solid #fcd34d;
 }
-
-
   </style>
 </head>
 <body>
@@ -435,41 +432,41 @@
       <div class="grid-3" style="margin-top:0;">
         <div class="field">
           <label for="wDir">1. Wind Dir (deg)</label>
-          <input type="text" id="wDir" placeholder="wind dir" />
+          <input type="text" id="wDir" placeholder="046" />
         </div>
         <div class="field">
           <label for="wSpd">2. Wind Speed (KT)</label>
-          <input type="text" id="wSpd" placeholder="wind speed" />
+          <input type="text" id="wSpd" placeholder="05.3" />
         </div>
         <div class="field">
           <label for="gust">3. Gusting</label>
-          <input type="text" id="gust" placeholder="gusting" />
+          <input type="text" id="gust" placeholder="18 / G18KT" />
         </div>
       </div>
 
       <div class="grid-3" style="margin-top:0;">
         <div class="field">
           <label for="temp">4. Temperature (°C)</label>
-          <input type="text" id="temp" placeholder="temp" />
+          <input type="text" id="temp" placeholder="20.2" />
         </div>
         <div class="field">
           <label for="rh">5. RH (%Rh)</label>
-          <input type="text" id="rh" placeholder="RH" />
+          <input type="text" id="rh" placeholder="58.8" />
         </div>
         <div class="field">
           <label for="dew">6. Dew Point (°C)</label>
-          <input type="text" id="dew" placeholder="dew" />
+          <input type="text" id="dew" placeholder="11.6" />
         </div>
       </div>
 
       <div class="grid-2">
         <div class="field">
           <label for="qnh">7. QNH (hPa)</label>
-          <input type="text" id="qnh" placeholder="qnh" />
+          <input type="text" id="qnh" placeholder="1015.8" />
         </div>
         <div class="field">
           <label for="qfe">8. QFE (hPa)</label>
-          <input type="text" id="qfe" placeholder="qfe" />
+          <input type="text" id="qfe" placeholder="980.1" />
         </div>
       </div>
     </div>
@@ -550,7 +547,10 @@
                 <option value="BR">BR (Mist)</option>
                 <option value="FG">FG (Fog)</option>
                 <option value="MIFG">MIFG (Shallow Fog)</option>
-
+                <option value="PRFG">PRFG (Partial Fog)</option>
+                <option value="VCFG">VCFG (Fog in Vicinity)</option>
+                <option value="BCFG">BCFG (Fog Patches)</option>
+                <option value="FZFG">FZFG (Freezing Fog)</option>
                 <option value="-RA">-RA (Light Rain)</option>
                 <option value="RA">RA (Moderate Rain)</option>
                 <option value="+RA">+RA (Heavy Rain)</option>
@@ -558,9 +558,7 @@
                 <option value="DZ">DZ (Moderate Drizzle)</option>
                 <option value="+DZ">+DZ (Heavy Drizzle)</option>
                 <option value="TS">TS (Thunderstorm)</option>
-                <option value="-TSRA">-TSRA (Light TS + Rain)</option>
                 <option value="TSRA">TSRA (Thunderstorm + Rain)</option>
-                <option value="+TSRA">+TSRA (Heavy TS + Rain)</option>
                 <option value="DU">DU (Widespread Dust)</option>
                 <option value="FU">FU (Smoke)</option>
               </optgroup>
@@ -568,10 +566,8 @@
                 <option value="-SHRA">-SHRA (Light Rain Showers)</option>
                 <option value="SHRA">SHRA (Moderate Rain Showers)</option>
                 <option value="+SHRA">+SHRA (Heavy Rain Showers)</option>
-                <option value="PRFG">PRFG (Partial Fog)</option>
-                <option value="VCFG">VCFG (Fog in Vicinity)</option>
-                <option value="BCFG">BCFG (Fog Patches)</option>
-                <option value="FZFG">FZFG (Freezing Fog)</option>
+                <option value="-TSRA">-TSRA (Light TS + Rain)</option>
+                <option value="+TSRA">+TSRA (Heavy TS + Rain)</option>
                 <option value="VCTS">VCTS (Thunderstorm in Vicinity)</option>
                 <option value="DZRA">DZRA (Drizzle and Rain)</option>
                 <option value="-DZRA">-DZRA (Light Drizzle & Rain)</option>
@@ -618,10 +614,14 @@
           <div class="layer-label">Layer 1</div>
           <select id="okta1" class="sticky-field">
             <option value="">-- Okta --</option>
-            <option value="FEW">FEW</option>
-            <option value="SCT">SCT</option>
-            <option value="BKN">BKN</option>
-            <option value="OVC">OVC</option>
+            <option value="1">1 (FEW)</option>
+            <option value="2">2 (FEW)</option>
+            <option value="3">3 (SCT)</option>
+            <option value="4">4 (SCT)</option>
+            <option value="5">5 (BKN)</option>
+            <option value="6">6 (BKN)</option>
+            <option value="7">7 (BKN)</option>
+            <option value="8">8 (OVC)</option>
           </select>
           <input type="text" id="ht1" class="sticky-field" maxlength="3" placeholder="Ht (020)" />
           <div class="cb-wrap">
@@ -637,10 +637,14 @@
           <div class="layer-label">Layer 2</div>
           <select id="okta2" class="sticky-field">
             <option value="">-- Okta --</option>
-            <option value="FEW">FEW</option>
-            <option value="SCT">SCT</option>
-            <option value="BKN">BKN</option>
-            <option value="OVC">OVC</option>
+            <option value="1">1 (FEW)</option>
+            <option value="2">2 (FEW)</option>
+            <option value="3">3 (SCT)</option>
+            <option value="4">4 (SCT)</option>
+            <option value="5">5 (BKN)</option>
+            <option value="6">6 (BKN)</option>
+            <option value="7">7 (BKN)</option>
+            <option value="8">8 (OVC)</option>
           </select>
           <input type="text" id="ht2" class="sticky-field" maxlength="3" placeholder="Ht (020)" />
           <div class="cb-wrap">
@@ -656,10 +660,14 @@
           <div class="layer-label">Layer 3</div>
           <select id="okta3" class="sticky-field">
             <option value="">-- Okta --</option>
-            <option value="FEW">FEW</option>
-            <option value="SCT">SCT</option>
-            <option value="BKN">BKN</option>
-            <option value="OVC">OVC</option>
+            <option value="1">1 (FEW)</option>
+            <option value="2">2 (FEW)</option>
+            <option value="3">3 (SCT)</option>
+            <option value="4">4 (SCT)</option>
+            <option value="5">5 (BKN)</option>
+            <option value="6">6 (BKN)</option>
+            <option value="7">7 (BKN)</option>
+            <option value="8">8 (OVC)</option>
           </select>
           <input type="text" id="ht3" class="sticky-field" maxlength="3" placeholder="Ht (020)" />
           <div class="cb-wrap">
@@ -675,10 +683,14 @@
           <div class="layer-label">Layer 4</div>
           <select id="okta4" class="sticky-field">
             <option value="">-- Okta --</option>
-            <option value="FEW">FEW</option>
-            <option value="SCT">SCT</option>
-            <option value="BKN">BKN</option>
-            <option value="OVC">OVC</option>
+            <option value="1">1 (FEW)</option>
+            <option value="2">2 (FEW)</option>
+            <option value="3">3 (SCT)</option>
+            <option value="4">4 (SCT)</option>
+            <option value="5">5 (BKN)</option>
+            <option value="6">6 (BKN)</option>
+            <option value="7">7 (BKN)</option>
+            <option value="8">8 (OVC)</option>
           </select>
           <input type="text" id="ht4" class="sticky-field" maxlength="3" placeholder="Ht (020)" />
           <div class="cb-wrap">
@@ -700,7 +712,7 @@
       <div class="grid-2" style="margin-bottom:10px;">
         <div class="field">
           <label for="zczcSeq">ZCZC Sequence No.</label>
-          <input type="text" id="zczcSeq" value="001" maxlength="6" />
+          <input type="text" id="zczcSeq" value="033" maxlength="6" />
         </div>
         <div class="field">
           <label for="bulletinHdr">Bulletin Header</label>
@@ -737,9 +749,8 @@
     </div>
   </div>
 
-<!--    <script src="app.js"></script>-->
-<script>
-  const REGIONS = {
+    <script>
+const REGIONS = {
       tenMin: { x: 0.88, y: 0.31, w: 0.08, h: 0.35 },
       qnh:    { x: 0.20, y: 0.47, w: 0.10, h: 0.09 },
       qfe:    { x: 0.34, y: 0.47, w: 0.10, h: 0.09 }
@@ -1145,7 +1156,16 @@ function determineCloudTypeAndOkta(cover, heightStr, hasCb) {
   };
 }
 
-    function extractCloudEntries() {
+    function oktaToMetarCover(oktaVal) {
+  const n = parseInt(oktaVal, 10);
+  if (n === 1 || n === 2) return "FEW";
+  if (n === 3 || n === 4) return "SCT";
+  if (n === 5 || n === 6 || n === 7) return "BKN";
+  if (n === 8) return "OVC";
+  return "";
+}
+
+function extractCloudEntries() {
   if (cloudMode === "NSC") return [{ okta: "0", type: "0", height: "999", metarGroup: "NSC" }];
   if (cloudMode === "VV") return [{ okta: "9", type: "/", height: "999", metarGroup: "VV///" }];
 
@@ -1156,12 +1176,14 @@ function determineCloudTypeAndOkta(cover, heightStr, hasCb) {
     const isCb = $(`cb${i}`).checked;
     if (oktaSel) {
       const htPadded = htRaw ? htRaw.padStart(3, "0") : "///";
-      const { okta, type } = determineCloudTypeAndOkta(oktaSel, htRaw || "0", isCb);
+      const isNumericOkta = /^[1-8]$/.test(oktaSel);
+      const metarCover = isNumericOkta ? oktaToMetarCover(oktaSel) : oktaSel;
+      const { okta: mappedOkta, type } = determineCloudTypeAndOkta(metarCover, htRaw || "0", isCb);
       entries.push({
-        okta,
+        okta: isNumericOkta ? oktaSel : mappedOkta,
         type,
         height: htRaw ? htRaw.padStart(3, "0") : "999",
-        metarGroup: `${oktaSel}${htPadded}${isCb ? "CB" : ""}`
+        metarGroup: `${metarCover}${htPadded}${isCb ? "CB" : ""}`
       });
     }
   }
@@ -1754,7 +1776,6 @@ function determineCloudTypeAndOkta(cover, heightStr, hasCb) {
     loadPersistentData();
     bindEvents();
     updateAll();
-
-</script>
+  </script>
 </body>
 </html>
