@@ -1,0 +1,1100 @@
+```html
+<!DOCTYPE html>
+<html lang="hi" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>नवजात शिशु दैनिक देखभाल ट्रैकर</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Noto Sans Devanagari for crisp Hindi typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            hindi: ['"Noto Sans Devanagari"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            blush: {
+              50: '#FFF5F7',
+              100: '#FFE4EC',
+              200: '#FFC2D4',
+              400: '#F472B6',
+              500: '#EC4899',
+              600: '#DB2777',
+            },
+            sage: {
+              50: '#F2F9F6',
+              100: '#E1F2EB',
+              200: '#C3E5D7',
+              500: '#10B981',
+              600: '#059669',
+            },
+            cream: {
+              50: '#FFFCF8',
+              100: '#FAF3E8',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Noto Sans Devanagari', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Smooth transitions for dark mode and interactive cards */
+    .smooth-transition {
+      transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.1s ease;
+    }
+
+    .tap-scale:active {
+      transform: scale(0.97);
+    }
+
+    /* Custom checkbox styling */
+    .custom-check:checked + div .check-circle {
+      background-color: #10B981;
+      border-color: #10B981;
+    }
+    .custom-check:checked + div .check-circle svg {
+      opacity: 1;
+    }
+    .custom-check:checked + div .check-label {
+      text-decoration: line-through;
+      opacity: 0.6;
+    }
+
+    /* Hide scrollbar on horizontal tab bar */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-cream-50 text-stone-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen smooth-transition pb-16">
+
+  <!-- Toast Notification (replaces alert) -->
+  <div
+    id="toast"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-stone-800 dark:bg-slate-800 text-white px-5 py-3 rounded-2xl shadow-xl text-sm font-medium opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2 border border-stone-700"
+  >
+    <span id="toast-msg">सहेजा गया!</span>
+  </div>
+
+  <!-- Custom Reset Confirmation Modal (replaces confirm) -->
+  <div
+    id="reset-modal"
+    class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm hidden items-center justify-center p-4"
+  >
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-blush-100 dark:border-slate-800">
+      <div class="w-12 h-12 rounded-2xl bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 flex items-center justify-center text-2xl mb-4 mx-auto">
+        🔄
+      </div>
+      <h3 class="text-lg font-bold text-center mb-2">डेटा रीसेट करें?</h3>
+      <p class="text-sm text-stone-600 dark:text-slate-400 text-center mb-6 leading-relaxed">
+        क्या आप इस तारीख (<span id="reset-date-label" class="font-semibold"></span>) के सभी दूध पिलाने, डायपर और नोट्स के रिकॉर्ड हटाकर नई शुरुआत करना चाहते हैं? आपकी दवाइयों की सूची सुरक्षित रहेगी (केवल टिक हटेंगे)।
+      </p>
+      <div class="grid grid-cols-2 gap-3">
+        <button
+          id="cancel-reset-btn"
+          class="py-3 px-4 rounded-2xl font-semibold text-sm bg-stone-100 dark:bg-slate-800 text-stone-700 dark:text-slate-300 tap-scale"
+        >
+          रद्द करें
+        </button>
+        <button
+          id="confirm-reset-btn"
+          class="py-3 px-4 rounded-2xl font-semibold text-sm bg-red-500 hover:bg-red-600 text-white shadow-sm tap-scale"
+        >
+          हाँ, रीसेट करें
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App Container -->
+  <div class="max-w-xl mx-auto px-4 pt-4 sm:pt-6">
+
+    <!-- 1. Header -->
+    <header class="flex items-center justify-between gap-3 mb-5">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-blush-100 dark:bg-blush-500/20 flex items-center justify-center text-2xl shadow-sm border border-blush-200/60 dark:border-blush-500/30">
+          👶
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-stone-900 dark:text-white leading-tight">
+            बेबी केयर चेकलिस्ट
+          </h1>
+          <p class="text-xs sm:text-sm text-stone-500 dark:text-slate-400 font-medium">
+            नवजात बिटिया की दैनिक देखभाल
+          </p>
+        </div>
+      </div>
+
+      <!-- Dark Mode Toggle (रात का मोड) -->
+      <button
+        id="dark-mode-toggle"
+        aria-label="रात का मोड बदलें"
+        class="p-3 rounded-2xl bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-800 shadow-sm flex items-center gap-1.5 text-xs font-semibold tap-scale smooth-transition"
+      >
+        <span id="theme-icon" class="text-lg leading-none">🌙</span>
+        <span id="theme-label" class="hidden sm:inline">रात का मोड</span>
+      </button>
+    </header>
+
+    <!-- Date Selector Bar -->
+    <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 mb-5 shadow-sm border border-blush-100 dark:border-slate-800 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 flex-1 min-w-0">
+        <span class="text-lg pl-1">📅</span>
+        <div class="flex-1 min-w-0">
+          <label for="date-picker" class="block text-[11px] font-medium text-stone-500 dark:text-slate-400">
+            तारीख चुनें
+          </label>
+          <input
+            type="date"
+            id="date-picker"
+            class="w-full bg-transparent text-sm sm:text-base font-bold text-stone-800 dark:text-slate-100 focus:outline-none cursor-pointer"
+          />
+        </div>
+      </div>
+      <button
+        id="today-btn"
+        class="px-3.5 py-2 rounded-xl bg-blush-50 dark:bg-blush-500/15 text-blush-600 dark:text-blush-400 text-xs font-bold border border-blush-200/70 dark:border-blush-500/30 tap-scale whitespace-nowrap"
+      >
+        आज
+      </button>
+    </div>
+
+    <!-- 2. Daily Summary / Progress Overview Cards -->
+    <section class="grid grid-cols-3 gap-2.5 sm:gap-3 mb-5">
+      <!-- Feeding Card -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 sm:p-4 shadow-sm border border-blush-100 dark:border-slate-800 text-center flex flex-col justify-between">
+        <div class="text-xs font-semibold text-blush-600 dark:text-blush-400 mb-1">
+          🍼 दूध पिलाना
+        </div>
+        <div class="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white leading-none my-1">
+          <span id="summary-feeds">0</span><span class="text-xs font-medium text-stone-400 dark:text-slate-500">/10</span>
+        </div>
+        <div class="text-[11px] text-stone-500 dark:text-slate-400">
+          लक्ष्य: 8–12 बार
+        </div>
+      </div>
+
+      <!-- Diaper Card -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 sm:p-4 shadow-sm border border-sky-100 dark:border-slate-800 text-center flex flex-col justify-between">
+        <div class="text-xs font-semibold text-sky-600 dark:text-sky-400 mb-1">
+          🧷 डायपर
+        </div>
+        <div class="flex items-center justify-center gap-2 my-1">
+          <div>
+            <span id="summary-wet" class="text-xl sm:text-2xl font-bold text-stone-900 dark:text-white leading-none">0</span>
+            <div class="text-[10px] text-sky-600 dark:text-sky-400 font-medium">गीला</div>
+          </div>
+          <div class="w-px h-6 bg-stone-200 dark:bg-slate-700"></div>
+          <div>
+            <span id="summary-dirty" class="text-xl sm:text-2xl font-bold text-stone-900 dark:text-white leading-none">0</span>
+            <div class="text-[10px] text-amber-600 dark:text-amber-400 font-medium">गंदा</div>
+          </div>
+        </div>
+        <div class="text-[11px] text-stone-500 dark:text-slate-400">
+          लक्ष्य: 6+ गीला
+        </div>
+      </div>
+
+      <!-- Medicine Card -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 sm:p-4 shadow-sm border border-sage-200 dark:border-slate-800 text-center flex flex-col justify-between">
+        <div class="text-xs font-semibold text-sage-600 dark:text-emerald-400 mb-1">
+          💊 दवाइयां
+        </div>
+        <div class="text-2xl sm:text-3xl font-bold text-stone-900 dark:text-white leading-none my-1">
+          <span id="summary-meds-done">0</span><span class="text-xs font-medium text-stone-400 dark:text-slate-500">/<span id="summary-meds-total">0</span></span>
+        </div>
+        <div class="text-[11px] text-stone-500 dark:text-slate-400">
+          दी गई खुराक
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Section Tabs for Easy One-Handed Navigation -->
+    <nav class="grid grid-cols-3 gap-2 p-1.5 bg-white dark:bg-slate-900 rounded-2xl border border-stone-200/80 dark:border-slate-800 mb-5 shadow-sm">
+      <button
+        data-tab="feeding"
+        class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 bg-blush-500 text-white shadow-sm tap-scale smooth-transition"
+      >
+        <span>🍼</span> दूध पिलाना
+      </button>
+      <button
+        data-tab="diaper"
+        class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 text-stone-600 dark:text-slate-400 hover:bg-stone-100 dark:hover:bg-slate-800 tap-scale smooth-transition"
+      >
+        <span>🧷</span> डायपर
+      </button>
+      <button
+        data-tab="medicine"
+        class="tab-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 text-stone-600 dark:text-slate-400 hover:bg-stone-100 dark:hover:bg-slate-800 tap-scale smooth-transition"
+      >
+        <span>💊</span> दवाइयां
+      </button>
+    </nav>
+
+    <!-- TAB 1: दूध पिलाना (Feeding Checklist) -->
+    <section id="panel-feeding" class="tab-panel space-y-4">
+      <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 shadow-sm border border-blush-100 dark:border-slate-800">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-base sm:text-lg font-bold text-stone-900 dark:text-white flex items-center gap-2">
+            <span>🍼</span> नया फीड जोड़ें
+          </h2>
+          <span class="text-xs font-medium text-stone-500 dark:text-slate-400">
+            हर 2–3 घंटे में
+          </span>
+        </div>
+
+        <!-- Feeding Type Selection -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
+          <button type="button" data-feed-type="माँ का दूध / स्तनपान" class="feed-type-btn py-3 px-3 rounded-2xl text-xs sm:text-sm font-semibold border-2 border-blush-500 bg-blush-50 dark:bg-blush-500/20 text-blush-700 dark:text-blush-300 tap-scale smooth-transition">
+            🤱 माँ का दूध / स्तनपान
+          </button>
+          <button type="button" data-feed-type="फॉर्मूला दूध" class="feed-type-btn py-3 px-3 rounded-2xl text-xs sm:text-sm font-semibold border-2 border-stone-200 dark:border-slate-700 bg-transparent text-stone-700 dark:text-slate-300 tap-scale smooth-transition">
+            🍼 फॉर्मूला दूध
+          </button>
+          <button type="button" data-feed-type="पंप किया हुआ दूध" class="feed-type-btn py-3 px-3 rounded-2xl text-xs sm:text-sm font-semibold border-2 border-stone-200 dark:border-slate-700 bg-transparent text-stone-700 dark:text-slate-300 tap-scale smooth-transition">
+            🥛 पंप किया हुआ दूध
+          </button>
+        </div>
+
+        <!-- Time & Optional Duration/Amount -->
+        <div class="grid grid-cols-2 gap-2.5 mb-4">
+          <div>
+            <label for="feed-time" class="block text-xs font-semibold text-stone-600 dark:text-slate-400 mb-1">
+              समय
+            </label>
+            <input
+              type="time"
+              id="feed-time"
+              class="w-full px-3.5 py-3 rounded-2xl bg-stone-50 dark:bg-slate-800 border border-stone-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blush-400"
+            />
+          </div>
+          <div>
+            <label for="feed-amount" class="block text-xs font-semibold text-stone-600 dark:text-slate-400 mb-1">
+              समय अवधि / मात्रा (वैकल्पिक)
+            </label>
+            <input
+              type="text"
+              id="feed-amount"
+              placeholder="जैसे: 20 मिनट या 60 ml"
+              class="w-full px-3.5 py-3 rounded-2xl bg-stone-50 dark:bg-slate-800 border border-stone-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-blush-400"
+            />
+          </div>
+        </div>
+
+        <button
+          id="add-feed-btn"
+          class="w-full py-3.5 rounded-2xl bg-blush-500 hover:bg-blush-600 text-white font-bold text-sm sm:text-base shadow-md shadow-blush-500/20 flex items-center justify-center gap-2 tap-scale smooth-transition"
+        >
+          <span>➕</span> अभी का फीड दर्ज करें
+        </button>
+      </div>
+
+      <!-- Feeding Log List -->
+      <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 shadow-sm border border-stone-100 dark:border-slate-800">
+        <h3 class="text-sm font-bold text-stone-700 dark:text-slate-300 mb-3">
+          आज की फीडिंग सूची
+        </h3>
+        <div id="feeding-list" class="space-y-2.5">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: डायपर बदलना (Diaper Change Checklist) -->
+    <section id="panel-diaper" class="tab-panel hidden space-y-4">
+      <!-- Important Hindi Reminder Note -->
+      <div class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 rounded-2xl p-3.5 flex items-start gap-3">
+        <span class="text-xl leading-none mt-0.5">💡</span>
+        <p class="text-xs sm:text-sm font-medium text-amber-900 dark:text-amber-200 leading-relaxed">
+          <strong class="font-bold">ज़रुरी ध्यान:</strong> संक्रमण से बचने के लिए हमेशा <strong>आगे से पीछे की ओर</strong> साफ करें।
+        </p>
+      </div>
+
+      <!-- Quick-Add Diaper Buttons -->
+      <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 shadow-sm border border-sky-100 dark:border-slate-800">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-base sm:text-lg font-bold text-stone-900 dark:text-white flex items-center gap-2">
+            <span>🧷</span> तुरंत डायपर जोड़ें
+          </h2>
+          <span class="text-xs font-medium text-stone-500 dark:text-slate-400">
+            अभी का समय अपने आप दर्ज होगा
+          </span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <button
+            data-diaper-type="wet"
+            class="add-diaper-btn py-4 px-2 rounded-2xl bg-sky-50 dark:bg-sky-900/25 border-2 border-sky-200 dark:border-sky-800 hover:border-sky-400 text-sky-800 dark:text-sky-200 font-bold text-sm flex flex-col items-center gap-1.5 tap-scale smooth-transition"
+          >
+            <span class="text-2xl">💧</span>
+            <span>गीला</span>
+            <span class="text-[10px] font-medium opacity-75">पेशाब</span>
+          </button>
+
+          <button
+            data-diaper-type="dirty"
+            class="add-diaper-btn py-4 px-2 rounded-2xl bg-amber-50 dark:bg-amber-900/25 border-2 border-amber-200 dark:border-amber-800 hover:border-amber-400 text-amber-800 dark:text-amber-200 font-bold text-sm flex flex-col items-center gap-1.5 tap-scale smooth-transition"
+          >
+            <span class="text-2xl">💩</span>
+            <span>गंदा</span>
+            <span class="text-[10px] font-medium opacity-75">पॉटी</span>
+          </button>
+
+          <button
+            data-diaper-type="both"
+            class="add-diaper-btn py-4 px-2 rounded-2xl bg-purple-50 dark:bg-purple-900/25 border-2 border-purple-200 dark:border-purple-800 hover:border-purple-400 text-purple-800 dark:text-purple-200 font-bold text-sm flex flex-col items-center gap-1.5 tap-scale smooth-transition"
+          >
+            <span class="text-2xl">💧💩</span>
+            <span>दोनों</span>
+            <span class="text-[10px] font-medium opacity-75">गीला + गंदा</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Diaper Log List -->
+      <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 shadow-sm border border-stone-100 dark:border-slate-800">
+        <h3 class="text-sm font-bold text-stone-700 dark:text-slate-300 mb-3">
+          आज के डायपर बदलने का रिकॉर्ड
+        </h3>
+        <div id="diaper-list" class="space-y-2.5">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: दवाइयां (Medicine Checklist) -->
+    <section id="panel-medicine" class="tab-panel hidden space-y-4">
+      <!-- Medicine Checklist -->
+      <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 shadow-sm border border-sage-200 dark:border-slate-800">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-base sm:text-lg font-bold text-stone-900 dark:text-white flex items-center gap-2">
+            <span>💊</span> आज की दवाइयां
+          </h2>
+          <span class="text-[11px] font-medium text-stone-500 dark:text-slate-400">
+            देने के बाद टिक करें
+          </span>
+        </div>
+
+        <div id="medicine-list" class="space-y-2.5 mb-4">
+          <!-- Populated dynamically -->
+        </div>
+
+        <p class="text-[11px] text-stone-500 dark:text-slate-400 leading-relaxed bg-stone-50 dark:bg-slate-800/60 p-2.5 rounded-xl">
+          नोट: नीचे दी गई शुरुआत की दवाइयां केवल उदाहरण हैं। कृपया हमेशा अपने डॉक्टर (पीडियाट्रिशियन) द्वारा बताई गई दवा और खुराक ही यहाँ जोड़ें।
+        </p>
+      </div>
+
+      <!-- Add New Medicine Form -->
+      <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 shadow-sm border border-stone-100 dark:border-slate-800">
+        <h3 class="text-sm font-bold text-stone-800 dark:text-slate-200 mb-3 flex items-center gap-1.5">
+          <span>➕</span> नई दवाई जोड़ें
+        </h3>
+
+        <form id="add-med-form" class="space-y-3">
+          <div>
+            <label for="med-name" class="block text-xs font-semibold text-stone-600 dark:text-slate-400 mb-1">
+              दवाई का नाम *
+            </label>
+            <input
+              type="text"
+              id="med-name"
+              required
+              placeholder="जैसे: विटामिन डी ड्रॉप्स"
+              class="w-full px-3.5 py-3 rounded-2xl bg-stone-50 dark:bg-slate-800 border border-stone-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500"
+            />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="med-dose" class="block text-xs font-semibold text-stone-600 dark:text-slate-400 mb-1">
+                खुराक (Dose)
+              </label>
+              <input
+                type="text"
+                id="med-dose"
+                placeholder="जैसे: 0.5 ml या 4 बूंद"
+                class="w-full px-3.5 py-3 rounded-2xl bg-stone-50 dark:bg-slate-800 border border-stone-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500"
+              />
+            </div>
+            <div>
+              <label for="med-slot" class="block text-xs font-semibold text-stone-600 dark:text-slate-400 mb-1">
+                समय
+              </label>
+              <select
+                id="med-slot"
+                class="w-full px-3.5 py-3 rounded-2xl bg-stone-50 dark:bg-slate-800 border border-stone-200 dark:border-slate-700 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sage-500"
+              >
+                <option value="सुबह">🌅 सुबह</option>
+                <option value="दोपहर">☀️ दोपहर</option>
+                <option value="शाम">🌇 शाम</option>
+                <option value="रात">🌙 रात</option>
+              </select>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            class="w-full py-3.5 rounded-2xl bg-sage-500 hover:bg-sage-600 text-white font-bold text-sm shadow-md shadow-sage-500/20 tap-scale smooth-transition"
+          >
+            सूची में जोड़ें
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 4. Notes Section (आज के नोट्स) -->
+    <section class="mt-6 bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 shadow-sm border border-stone-100 dark:border-slate-800">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-sm sm:text-base font-bold text-stone-900 dark:text-white flex items-center gap-2">
+          <span>📝</span> आज के नोट्स
+        </h2>
+        <span id="notes-status" class="text-[11px] font-medium text-sage-600 dark:text-emerald-400">
+          अपने आप सहेजा जाता है
+        </span>
+      </div>
+      <textarea
+        id="daily-notes"
+        rows="3"
+        placeholder="बिटिया का मूड, नींद का समय, या डॉक्टर से पूछने के लिए कोई सवाल यहाँ लिखें..."
+        class="w-full p-3.5 rounded-2xl bg-stone-50 dark:bg-slate-800 border border-stone-200 dark:border-slate-700 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-blush-400 resize-none"
+      ></textarea>
+    </section>
+
+    <!-- 5. Reset Day Button -->
+    <div class="mt-6 flex justify-center">
+      <button
+        id="open-reset-btn"
+        class="py-3 px-6 rounded-2xl bg-stone-200/70 dark:bg-slate-800 hover:bg-red-100 dark:hover:bg-red-900/30 text-stone-700 dark:text-slate-300 hover:text-red-600 dark:hover:text-red-400 text-sm font-bold flex items-center gap-2 tap-scale smooth-transition border border-stone-300/60 dark:border-slate-700"
+      >
+        <span>🔄</span> डेटा रीसेट करें (Reset Day)
+      </button>
+    </div>
+
+    <footer class="mt-6 text-center text-[11px] text-stone-400 dark:text-slate-500">
+      आपका सारा डेटा आपके फ़ोन/ब्राउज़र में सुरक्षित रहता है।
+    </footer>
+  </div>
+
+  <!-- Application Logic -->
+  <script>
+    (function () {
+      // Storage Keys
+      const STORAGE_PREFIX = 'baby_care_hi_v1_';
+      const MEDS_MASTER_KEY = STORAGE_PREFIX + 'meds_master';
+      const THEME_KEY = STORAGE_PREFIX + 'theme';
+
+      // Default Example Medicines (editable/removable by parent)
+      const DEFAULT_MEDS = [
+        { id: 'med_default_1', name: 'विटामिन डी ड्रॉप्स (उदाहरण)', dose: 'डॉक्टर के अनुसार', slot: 'सुबह' },
+        { id: 'med_default_2', name: 'डॉक्टर द्वारा दी गई दवा (उदाहरण)', dose: 'आवश्यकतानुसार', slot: 'शाम' },
+      ];
+
+      // State
+      let currentDate = getTodayISO();
+      let selectedFeedType = 'माँ का दूध / स्तनपान';
+      let dayData = loadDayData(currentDate);
+      let medsMaster = loadMedsMaster();
+
+      // DOM Elements
+      const datePicker = document.getElementById('date-picker');
+      const todayBtn = document.getElementById('today-btn');
+      const darkModeToggle = document.getElementById('dark-mode-toggle');
+      const themeIcon = document.getElementById('theme-icon');
+      const themeLabel = document.getElementById('theme-label');
+
+      const summaryFeeds = document.getElementById('summary-feeds');
+      const summaryWet = document.getElementById('summary-wet');
+      const summaryDirty = document.getElementById('summary-dirty');
+      const summaryMedsDone = document.getElementById('summary-meds-done');
+      const summaryMedsTotal = document.getElementById('summary-meds-total');
+
+      const feedTimeInput = document.getElementById('feed-time');
+      const feedAmountInput = document.getElementById('feed-amount');
+      const addFeedBtn = document.getElementById('add-feed-btn');
+      const feedingListEl = document.getElementById('feeding-list');
+
+      const diaperListEl = document.getElementById('diaper-list');
+
+      const medicineListEl = document.getElementById('medicine-list');
+      const addMedForm = document.getElementById('add-med-form');
+      const medNameInput = document.getElementById('med-name');
+      const medDoseInput = document.getElementById('med-dose');
+      const medSlotSelect = document.getElementById('med-slot');
+
+      const dailyNotesEl = document.getElementById('daily-notes');
+      const notesStatusEl = document.getElementById('notes-status');
+
+      const openResetBtn = document.getElementById('open-reset-btn');
+      const resetModal = document.getElementById('reset-modal');
+      const resetDateLabel = document.getElementById('reset-date-label');
+      const cancelResetBtn = document.getElementById('cancel-reset-btn');
+      const confirmResetBtn = document.getElementById('confirm-reset-btn');
+
+      const toastEl = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-msg');
+      let toastTimer = null;
+
+      // Utility: Today's date in YYYY-MM-DD (local timezone)
+      function getTodayISO() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      // Utility: Current time in HH:MM (24h for input[type="time"])
+      function getCurrentTimeHHMM() {
+        const now = new Date();
+        return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      }
+
+      // Utility: Format HH:MM into readable Hindi-friendly 12-hour clock
+      function formatTime12h(hhmm) {
+        if (!hhmm || !hhmm.includes(':')) return hhmm || '';
+        let [h, m] = hhmm.split(':').map(Number);
+        const period = h >= 12 ? 'शाम/रात' : 'सुबह';
+        if (h === 0) h = 12;
+        else if (h > 12) h -= 12;
+        return `${h}:${String(m).padStart(2, '0')} ${h >= 12 ? 'दोपहर' : period}`;
+      }
+
+      function formatTimeSimple(hhmm) {
+        if (!hhmm || !hhmm.includes(':')) return hhmm || '';
+        let [h, m] = hhmm.split(':').map(Number);
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        h = h % 12 || 12;
+        return `${h}:${String(m).padStart(2, '0')} ${ampm}`;
+      }
+
+      // Utility: Show Toast
+      function showToast(message) {
+        toastMsg.textContent = message;
+        toastEl.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-2');
+        toastEl.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.add('opacity-0', 'pointer-events-none', 'translate-y-2');
+          toastEl.classList.remove('opacity-100', 'translate-y-0');
+        }, 2200);
+      }
+
+      // LocalStorage Helpers
+      function loadMedsMaster() {
+        try {
+          const raw = localStorage.getItem(MEDS_MASTER_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) return parsed;
+          }
+        } catch (e) {
+          console.error('Error loading meds:', e);
+        }
+        return JSON.parse(JSON.stringify(DEFAULT_MEDS));
+      }
+
+      function saveMedsMaster() {
+        try {
+          localStorage.setItem(MEDS_MASTER_KEY, JSON.stringify(medsMaster));
+        } catch (e) {
+          console.error('Error saving meds:', e);
+        }
+      }
+
+      function loadDayData(dateStr) {
+        try {
+          const raw = localStorage.getItem(STORAGE_PREFIX + 'day_' + dateStr);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            return {
+              feeds: Array.isArray(parsed.feeds) ? parsed.feeds : [],
+              diapers: Array.isArray(parsed.diapers) ? parsed.diapers : [],
+              medsDone: parsed.medsDone && typeof parsed.medsDone === 'object' ? parsed.medsDone : {},
+              notes: typeof parsed.notes === 'string' ? parsed.notes : '',
+            };
+          }
+        } catch (e) {
+          console.error('Error loading day data:', e);
+        }
+        return { feeds: [], diapers: [], medsDone: {}, notes: '' };
+      }
+
+      function saveDayData() {
+        try {
+          localStorage.setItem(STORAGE_PREFIX + 'day_' + currentDate, JSON.stringify(dayData));
+        } catch (e) {
+          console.error('Error saving day data:', e);
+        }
+      }
+
+      // Theme Management
+      function applyTheme(isDark) {
+        if (isDark) {
+          document.documentElement.classList.add('dark');
+          themeIcon.textContent = '☀️';
+          themeLabel.textContent = 'दिन का मोड';
+        } else {
+          document.documentElement.classList.remove('dark');
+          themeIcon.textContent = '🌙';
+          themeLabel.textContent = 'रात का मोड';
+        }
+      }
+
+      const savedTheme = localStorage.getItem(THEME_KEY);
+      applyTheme(savedTheme === 'dark');
+
+      darkModeToggle.addEventListener('click', () => {
+        const isNowDark = !document.documentElement.classList.contains('dark');
+        applyTheme(isNowDark);
+        localStorage.setItem(THEME_KEY, isNowDark ? 'dark' : 'light');
+      });
+
+      // Render Summary Cards
+      function renderSummary() {
+        const completedFeeds = dayData.feeds.filter((f) => f.done).length;
+        summaryFeeds.textContent = completedFeeds;
+
+        let wetCount = 0;
+        let dirtyCount = 0;
+        dayData.diapers.forEach((d) => {
+          if (d.type === 'wet') wetCount++;
+          else if (d.type === 'dirty') dirtyCount++;
+          else if (d.type === 'both') {
+            wetCount++;
+            dirtyCount++;
+          }
+        });
+        summaryWet.textContent = wetCount;
+        summaryDirty.textContent = dirtyCount;
+
+        const totalMeds = medsMaster.length;
+        const doneMeds = medsMaster.filter((m) => Boolean(dayData.medsDone[m.id])).length;
+        summaryMedsDone.textContent = doneMeds;
+        summaryMedsTotal.textContent = totalMeds;
+      }
+
+      // Render Feeding List
+      function renderFeeds() {
+        if (dayData.feeds.length === 0) {
+          feedingListEl.innerHTML = `
+            <div class="text-center py-6 text-stone-400 dark:text-slate-500 text-sm">
+              अभी कोई फीड दर्ज नहीं किया गया है। ऊपर से नया फीड जोड़ें।
+            </div>
+          `;
+          return;
+        }
+
+        // Sort newest first
+        const sorted = [...dayData.feeds].sort((a, b) => b.time.localeCompare(a.time));
+        feedingListEl.innerHTML = sorted
+          .map(
+            (item) => `
+          <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-stone-50 dark:bg-slate-800/70 border border-stone-200/70 dark:border-slate-700/70">
+            <label class="flex items-center gap-3 flex-1 cursor-pointer min-w-0">
+              <input
+                type="checkbox"
+                class="hidden custom-check feed-toggle"
+                data-id="${item.id}"
+                ${item.done ? 'checked' : ''}
+              />
+              <div class="flex items-center gap-3 flex-1 min-w-0">
+                <div class="check-circle w-6 h-6 rounded-full border-2 border-stone-300 dark:border-slate-600 flex items-center justify-center shrink-0 transition-colors">
+                  <svg class="w-3.5 h-3.5 text-white opacity-0 transition-opacity" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+                <div class="check-label min-w-0">
+                  <div class="text-sm font-bold text-stone-800 dark:text-slate-100 truncate">
+                    ${escapeHtml(item.type)}
+                  </div>
+                  <div class="text-xs text-stone-500 dark:text-slate-400 flex items-center gap-2">
+                    <span>🕒 ${formatTimeSimple(item.time)}</span>
+                    ${item.amount ? `<span>• ${escapeHtml(item.amount)}</span>` : ''}
+                  </div>
+                </div>
+              </div>
+            </label>
+            <button
+              class="delete-feed p-2 rounded-xl text-stone-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 tap-scale"
+              data-id="${item.id}"
+              aria-label="हटाएं"
+            >
+              🗑️
+            </button>
+          </div>
+        `
+          )
+          .join('');
+      }
+
+      // Render Diaper List
+      function renderDiapers() {
+        if (dayData.diapers.length === 0) {
+          diaperListEl.innerHTML = `
+            <div class="text-center py-6 text-stone-400 dark:text-slate-500 text-sm">
+              आज अभी तक कोई डायपर बदलाव दर्ज नहीं है।
+            </div>
+          `;
+          return;
+        }
+
+        const typeMeta = {
+          wet: { icon: '💧', label: 'गीला (पेशाब)', badge: 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300' },
+          dirty: { icon: '💩', label: 'गंदा (पॉटी)', badge: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300' },
+          both: { icon: '💧💩', label: 'दोनों (गीला + गंदा)', badge: 'bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300' },
+        };
+
+        const sorted = [...dayData.diapers].sort((a, b) => b.createdAt - a.createdAt);
+        diaperListEl.innerHTML = sorted
+          .map((item) => {
+            const meta = typeMeta[item.type] || typeMeta.wet;
+            return `
+            <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-stone-50 dark:bg-slate-800/70 border border-stone-200/70 dark:border-slate-700/70">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-white dark:bg-slate-900 flex items-center justify-center text-lg shadow-sm border border-stone-100 dark:border-slate-700 shrink-0">
+                  ${meta.icon}
+                </div>
+                <div>
+                  <span class="inline-block text-xs font-bold px-2.5 py-0.5 rounded-full ${meta.badge} mb-0.5">
+                    ${meta.label}
+                  </span>
+                  <div class="text-xs text-stone-500 dark:text-slate-400">
+                    🕒 ${formatTimeSimple(item.time)}
+                  </div>
+                </div>
+              </div>
+              <button
+                class="delete-diaper p-2 rounded-xl text-stone-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 tap-scale"
+                data-id="${item.id}"
+                aria-label="हटाएं"
+              >
+                🗑️
+              </button>
+            </div>
+          `;
+          })
+          .join('');
+      }
+
+      // Render Medicine List
+      function renderMedicines() {
+        if (medsMaster.length === 0) {
+          medicineListEl.innerHTML = `
+            <div class="text-center py-6 text-stone-400 dark:text-slate-500 text-sm">
+              कोई दवाई सूची में नहीं है। नीचे से नई दवाई जोड़ें।
+            </div>
+          `;
+          return;
+        }
+
+        const slotIcons = {
+          'सुबह': '🌅',
+          'दोपहर': '☀️',
+          'शाम': '🌇',
+          'रात': '🌙',
+        };
+
+        medicineListEl.innerHTML = medsMaster
+          .map((med) => {
+            const isDone = Boolean(dayData.medsDone[med.id]);
+            const icon = slotIcons[med.slot] || '⏰';
+            return `
+            <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-stone-50 dark:bg-slate-800/70 border border-stone-200/70 dark:border-slate-700/70">
+              <label class="flex items-center gap-3 flex-1 cursor-pointer min-w-0">
+                <input
+                  type="checkbox"
+                  class="hidden custom-check med-toggle"
+                  data-id="${med.id}"
+                  ${isDone ? 'checked' : ''}
+                />
+                <div class="flex items-center gap-3 flex-1 min-w-0">
+                  <div class="check-circle w-6 h-6 rounded-full border-2 border-stone-300 dark:border-slate-600 flex items-center justify-center shrink-0 transition-colors">
+                    <svg class="w-3.5 h-3.5 text-white opacity-0 transition-opacity" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                  </div>
+                  <div class="check-label min-w-0">
+                    <div class="text-sm font-bold text-stone-800 dark:text-slate-100 truncate">
+                      ${escapeHtml(med.name)}
+                    </div>
+                    <div class="text-xs text-stone-500 dark:text-slate-400 flex items-center gap-2 flex-wrap">
+                      <span>${icon} ${escapeHtml(med.slot)}</span>
+                      ${med.dose ? `<span>• ${escapeHtml(med.dose)}</span>` : ''}
+                    </div>
+                  </div>
+                </div>
+              </label>
+              <button
+                class="delete-med p-2 rounded-xl text-stone-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 tap-scale"
+                data-id="${med.id}"
+                aria-label="दवाई हटाएं"
+              >
+                🗑️
+              </button>
+            </div>
+          `;
+          })
+          .join('');
+      }
+
+      // Utility: Prevent XSS in user inputs
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // Render Everything
+      function renderAll() {
+        renderSummary();
+        renderFeeds();
+        renderDiapers();
+        renderMedicines();
+        dailyNotesEl.value = dayData.notes || '';
+      }
+
+      // Tab Switching Logic
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tab;
+          document.querySelectorAll('.tab-btn').forEach((b) => {
+            b.classList.remove('bg-blush-500', 'bg-sky-500', 'bg-sage-500', 'text-white', 'shadow-sm');
+            b.classList.add('text-stone-600', 'dark:text-slate-400');
+          });
+          btn.classList.remove('text-stone-600', 'dark:text-slate-400');
+          btn.classList.add('text-white', 'shadow-sm');
+          if (target === 'feeding') btn.classList.add('bg-blush-500');
+          if (target === 'diaper') btn.classList.add('bg-sky-500');
+          if (target === 'medicine') btn.classList.add('bg-sage-500');
+
+          document.querySelectorAll('.tab-panel').forEach((panel) => {
+            panel.classList.add('hidden');
+          });
+          document.getElementById('panel-' + target).classList.remove('hidden');
+        });
+      });
+
+      // Date Picker Events
+      datePicker.value = currentDate;
+      datePicker.addEventListener('change', (e) => {
+        if (e.target.value) {
+          currentDate = e.target.value;
+          dayData = loadDayData(currentDate);
+          renderAll();
+          showToast('तारीख बदली गई');
+        }
+      });
+
+      todayBtn.addEventListener('click', () => {
+        currentDate = getTodayISO();
+        datePicker.value = currentDate;
+        dayData = loadDayData(currentDate);
+        renderAll();
+        showToast('आज का रिकॉर्ड खुल गया');
+      });
+
+      // Feeding Type Selector
+      document.querySelectorAll('.feed-type-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectedFeedType = btn.dataset.feedType;
+          document.querySelectorAll('.feed-type-btn').forEach((b) => {
+            b.classList.remove('border-blush-500', 'bg-blush-50', 'dark:bg-blush-500/20', 'text-blush-700', 'dark:text-blush-300');
+            b.classList.add('border-stone-200', 'dark:border-slate-700', 'text-stone-700', 'dark:text-slate-300');
+          });
+          btn.classList.remove('border-stone-200', 'dark:border-slate-700', 'text-stone-700', 'dark:text-slate-300');
+          btn.classList.add('border-blush-500', 'bg-blush-50', 'dark:bg-blush-500/20', 'text-blush-700', 'dark:text-blush-300');
+        });
+      });
+
+      // Add Feeding Entry
+      feedTimeInput.value = getCurrentTimeHHMM();
+      addFeedBtn.addEventListener('click', () => {
+        const timeVal = feedTimeInput.value || getCurrentTimeHHMM();
+        const amountVal = feedAmountInput.value.trim();
+
+        dayData.feeds.push({
+          id: 'feed_' + Date.now(),
+          type: selectedFeedType,
+          time: timeVal,
+          amount: amountVal,
+          done: true,
+        });
+        saveDayData();
+        feedAmountInput.value = '';
+        feedTimeInput.value = getCurrentTimeHHMM();
+        renderFeeds();
+        renderSummary();
+        showToast('फीड दर्ज हो गया! 🍼');
+      });
+
+      // Toggle / Delete Feeding (Event Delegation)
+      feedingListEl.addEventListener('change', (e) => {
+        if (e.target.classList.contains('feed-toggle')) {
+          const id = e.target.dataset.id;
+          const item = dayData.feeds.find((f) => f.id === id);
+          if (item) {
+            item.done = e.target.checked;
+            saveDayData();
+            renderSummary();
+          }
+        }
+      });
+      feedingListEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('.delete-feed');
+        if (btn) {
+          const id = btn.dataset.id;
+          dayData.feeds = dayData.feeds.filter((f) => f.id !== id);
+          saveDayData();
+          renderFeeds();
+          renderSummary();
+          showToast('एंट्री हटाई गई');
+        }
+      });
+
+      // Quick-Add Diaper Buttons
+      document.querySelectorAll('.add-diaper-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const type = btn.dataset.diaperType;
+          dayData.diapers.push({
+            id: 'diaper_' + Date.now(),
+            type,
+            time: getCurrentTimeHHMM(),
+            createdAt: Date.now(),
+          });
+          saveDayData();
+          renderDiapers();
+          renderSummary();
+          showToast('डायपर रिकॉर्ड दर्ज हुआ! 🧷');
+        });
+      });
+
+      // Delete Diaper Entry
+      diaperListEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('.delete-diaper');
+        if (btn) {
+          const id = btn.dataset.id;
+          dayData.diapers = dayData.diapers.filter((d) => d.id !== id);
+          saveDayData();
+          renderDiapers();
+          renderSummary();
+          showToast('डायपर एंट्री हटाई गई');
+        }
+      });
+
+      // Add New Medicine
+      addMedForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = medNameInput.value.trim();
+        if (!name) return;
+        const dose = medDoseInput.value.trim();
+        const slot = medSlotSelect.value;
+
+        medsMaster.push({
+          id: 'med_' + Date.now(),
+          name,
+          dose,
+          slot,
+        });
+        saveMedsMaster();
+        medNameInput.value = '';
+        medDoseInput.value = '';
+        renderMedicines();
+        renderSummary();
+        showToast('नई दवाई जोड़ी गई! 💊');
+      });
+
+      // Toggle / Delete Medicine
+      medicineListEl.addEventListener('change', (e) => {
+        if (e.target.classList.contains('med-toggle')) {
+          const id = e.target.dataset.id;
+          dayData.medsDone[id] = e.target.checked;
+          saveDayData();
+          renderSummary();
+          if (e.target.checked) showToast('दवाई पूरी हुई ✅');
+        }
+      });
+      medicineListEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('.delete-med');
+        if (btn) {
+          const id = btn.dataset.id;
+          medsMaster = medsMaster.filter((m) => m.id !== id);
+          delete dayData.medsDone[id];
+          saveMedsMaster();
+          saveDayData();
+          renderMedicines();
+          renderSummary();
+          showToast('दवाई सूची से हटाई गई');
+        }
+      });
+
+      // Auto-save Notes
+      let notesTimer = null;
+      dailyNotesEl.addEventListener('input', () => {
+        notesStatusEl.textContent = 'सहेज रहा है...';
+        clearTimeout(notesTimer);
+        notesTimer = setTimeout(() => {
+          dayData.notes = dailyNotesEl.value;
+          saveDayData();
+          notesStatusEl.textContent = 'सहेजा गया ✓';
+        }, 400);
+      });
+
+      // Reset Modal Logic
+      openResetBtn.addEventListener('click', () => {
+        resetDateLabel.textContent = currentDate;
+        resetModal.classList.remove('hidden');
+        resetModal.classList.add('flex');
+      });
+      cancelResetBtn.addEventListener('click', () => {
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+      });
+      confirmResetBtn.addEventListener('click', () => {
+        dayData = { feeds: [], diapers: [], medsDone: {}, notes: '' };
+        saveDayData();
+        renderAll();
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+        showToast('डेटा रीसेट हो गया! नई शुरुआत 🔄');
+      });
+
+      // Close modal on outside click
+      resetModal.addEventListener('click', (e) => {
+        if (e.target === resetModal) {
+          resetModal.classList.add('hidden');
+          resetModal.classList.remove('flex');
+        }
+      });
+
+      // Initial Render
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
+```
